@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "scope": "Offline synthetic checkpoint ordering and full UPS validation",
+  "sdkManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467",
+  "build": {
+    "schema": 1,
+    "scope": "previous checkpoint producer-seeded profile; producer influence retained",
+    "networkMagic": "1384803358401154921",
+    "compilerSha256": "017b7056511cc5afd4735b0c4c3044cf36476b06743f3ae9f2896bad47b988e1",
+    "records": [
+      {
+        "market": "amm",
+        "sourceSha256": "d4cf520473e5ea7a072e90fbef8d150d28a740f174b079200c3997be87bcadb4",
+        "artifactSha256": "04bfddefc7765aca9093d87016ed76f231f44adedc6337a326aae28a85249307",
+        "policySha256": "764e526290d7e3baaaf02586bb1b4e2528229fb044141399b7fd97ef5268ffe8"
+      },
+      {
+        "market": "bondingcurve",
+        "sourceSha256": "4b7ada6af1d20c4bd50a6ac4f6f3042a18f510056ff3e8daa575fa9ffb2d432a",
+        "artifactSha256": "896f4746242b1ac7f898e73a7bd4f41f3202ebae4fba605cea3e6ae4be81c59c",
+        "policySha256": "b4d0b082c30f2e92ff3d414d789333435b794559d3c35127807903dad28c4a4f"
+      }
+    ],
+    "fullUpsVerified": false,
+    "sourceQualified": false,
+    "sealBeforeReleaseAuthenticated": false,
+    "liveAuthorization": false,
+    "broadcast": false
+  },
+  "hostTestsPassed": 10,
+  "fullUpsVerified": 4,
+  "savedRequestsReverified": 4,
+  "marketReports": {
+    "amm": {
+      "reportSha256": "24cb9c9b20b706a9a3ee9251547cbc5121e205026299e71d0f2037a929f79e2d",
+      "phases": [
+        {
+          "phase": "commit",
+          "calls": 3,
+          "elapsedMs": 36722.850667000006,
+          "proofBytes": 130328,
+          "exportedDeltasVerified": true,
+          "publicEndpointsBound": true
+        },
+        {
+          "phase": "settle",
+          "calls": 24,
+          "elapsedMs": 162609.526541,
+          "proofBytes": 130328,
+          "exportedDeltasVerified": true,
+          "publicEndpointsBound": true
+        }
+      ],
+      "savedRequestSha256": [
+        "5c46366d5607bb824e75225807fc208a8d86c22ba058741f799b7387591f4cac",
+        "4db5fddeedf5fe800fab68d2210ebbdc7c9706d6438c365142ee62e5570ce764"
+      ]
+    },
+    "bondingcurve": {
+      "reportSha256": "0b902229ba6146cdb1fb4c88bde5c8568ea7111ccdb02ad5773535495b8d7159",
+      "phases": [
+        {
+          "phase": "commit",
+          "calls": 3,
+          "elapsedMs": 34054.822875,
+          "proofBytes": 130328,
+          "exportedDeltasVerified": true,
+          "publicEndpointsBound": true
+        },
+        {
+          "phase": "settle",
+          "calls": 28,
+          "elapsedMs": 183180.858042,
+          "proofBytes": 130328,
+          "exportedDeltasVerified": true,
+          "publicEndpointsBound": true
+        }
+      ],
+      "savedRequestSha256": [
+        "632be708ebd96f0a3e8d08ab8ababb78d8bdcd58d34ff0f0cf2038a41f406953",
+        "e41baf40513807edafd9978665b5f3274aae84bb7428c4cee154c41ebf09476d"
+      ]
+    }
+  },
+  "fullUpsLogSha256": "56068423fe046926a1492b2cfef6321dffe4ca35f3a1520adc30c9dfa06eeb8b",
+  "hostLogSha256": "9985946235fe5526d68252fe7e699feee794003ba00cf556a666d32f9bf7e623",
+  "failedAttempts": [
+    "Old Go rejected the toolchain directive",
+    "Historical runtime profile rejected by the audit verifier",
+    "General compiler left the checkpoint seed intrinsic unlowered",
+    "Historical Curve quote fixture did not match the initial compiled step"
+  ],
+  "broadcast": false,
+  "financialOperations": 0
+}

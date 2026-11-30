@@ -30,6 +30,9 @@ for(const market of ['amm','bondingcurve'])for(const count of [2,3,4])test(`${ma
  assert.equal(f[3],101n);assert.equal(f[73],1000030000n);assert.equal(f[79],BigInt(count)*FEE_ESCROW-f[73]);validateProcessorFields(policy,f);
  const calls=processorRequest(policy,f).contract_calls;assert.deepEqual(calls.filter(c=>c.method_name==='claim_batch_member').map(c=>c.inputs[0]),Array.from({length:count},(_,i)=>BigInt(200+i)));
  const first=calls.findIndex(c=>['swap_0','settle_limit_buy'].includes(c.method_name));assert.ok(first>0);assert.equal(calls[first].inputs[0],BigInt(200+rank[0]));
+ const sparse=rank.slice();delete sparse[count-1];
+ await assert.rejects(scanPrevious(options,async()=>state,files,{...hooks,deriveOrder:async()=>sparse}),/complete native-derived permutation/);
+ assert.equal(quotes,1,'malformed rank stops before quote');
  state.checkpoint=100;assert.equal((await scanPrevious(options,async()=>state,files,hooks)).reason,'awaiting-fixed-previous-checkpoint');
  state.checkpoint=201;const expired=await scanPrevious(options,async()=>state,files,hooks);assert.equal(parseLosslessJson(expired.action.submission).software_defined_call.inputs[0],3n);assert.equal(quotes,1);
  const wrong=[...f];wrong[78]=0n;assert.throws(()=>processorRequest(policy,wrong));

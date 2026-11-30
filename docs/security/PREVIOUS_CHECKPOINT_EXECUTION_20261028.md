@@ -190,3 +190,27 @@ fees and verification resources. Native RPC quote/preflight/exact broadcast,
 network acceptance of the fixed historical source, recipient claim UPS and
 refund UPS remain separate acceptance requirements. Offline success cannot close
 them or establish production readiness.
+
+## Reproduction with the frozen audit SDK
+
+Build the application with the `sdk-audit-v1` Cargo feature and select
+`PSY_MARKET_TESTNET_PROFILE=sdk-audit-20261102-v1` at runtime for the
+audit SDK pinned in `batching/dependencies/audit-20261102/manifest.json`.
+The previous mainnet-beta profile name applies to the historical build above.
+
+Use the application's `compile_checkpoint_processor` binary as
+`OWNED_COMPILER`. The general pair-stream compiler can emit an ABI and artifact
+while leaving the checkpoint seed intrinsic as a rejecting placeholder. The
+processor builder now rejects that artifact before emitting its market policy.
+
+The full UPS test uses synthetic market 1000, assets 42 and 43, and issuer 5
+with its default compile-time fixture identities. Its Curve quote fixture
+requires base and unit `1000000000000000000` and step `100000000000000`.
+The independently reviewed host ABI fixture supplies different pricing terms
+and requires this explicit fixture adjustment before a full UPS run.
+
+The audit SDK reproduction passed ten Executor checks and four complete UPSs
+(one commit and one settlement per market). The saved-request verifier
+independently checked all four proofs and their public endpoints and fees.
+The orders and seed were synthetic and the run issued no network requests.
+See [compact reproduction evidence](evidence/PREVIOUS_CHECKPOINT_AUDIT_UPS_20261130.json).

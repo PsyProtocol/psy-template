@@ -16,7 +16,10 @@ export function buildProcessor({compiler,base,out,previous=false}){
   const dir=resolve(out,market);mkdirSync(dir);const source=resolve(dir,'main.psy.rs');writeFileSync(source,(previous?generatePreviousCheckpointProcessor:generateCheckpointProcessor)(market,config),{flag:'wx'});
   const process=spawnSync(compiler,[source,resolve(dir,'compiled'),String(config.assetA),String(config.assetB)],{encoding:'utf8',maxBuffer:8000000});writeFileSync(resolve(dir,'compile.log'),(process.stdout??'')+(process.stderr??''),{flag:'wx'});
   if(process.error||process.status!==0)throw Error('processor compilation failed: '+market+' '+(process.error?.message??process.stderr));
-  const artifact=resolve(dir,'compiled/compilation_artifact.json'),compiled=read(artifact),policy=(previous?makePreviousCheckpointPolicy:makeProcessorPolicy)(market,baseline.market_id,config,compiled.abi,token.abi,nft.abi);
+  const artifact=resolve(dir,'compiled/compilation_artifact.json');
+  const artifactText=readFileSync(artifact,'utf8');
+  if(artifactText.includes('"checkpoint_seed_intrinsic"'))throw Error('checkpoint seed intrinsic was not lowered: use compile_checkpoint_processor');
+  const compiled=JSON.parse(artifactText),policy=(previous?makePreviousCheckpointPolicy:makeProcessorPolicy)(market,baseline.market_id,config,compiled.abi,token.abi,nft.abi);
   writeFileSync(resolve(dir,'policy.json'),JSON.stringify(policy,null,2)+'\n',{flag:'wx'});writeFileSync(resolve(dir,'config.json'),JSON.stringify(config,null,2)+'\n',{flag:'wx'});
   records.push({market,sourceSha256:sha(source),artifactSha256:sha(artifact),policySha256:sha(resolve(dir,'policy.json'))});
  }
