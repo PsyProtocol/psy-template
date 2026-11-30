@@ -1,0 +1,53 @@
+{
+  "scope": "Offline initial deployment and provisional key, no live acceptance",
+  "initialDeployment": {
+    "artifactSha256": "240064e3cdf2c648c1911cfa8f42998c15efddd658fa4685505dadf1d4d642b8",
+    "broadcast": false,
+    "codeRoot": "65460ade9259d4ded5b2a86fb4b5a604ec2203f0a9b662a83b6a3170fb588075",
+    "expectedDeployer": "1975680",
+    "fullUpsVerified": false,
+    "initialLayoutVerified": true,
+    "layoutRoot": "a306f21979e949892f994590bdb53bf4e448c0544638a7774a34d1909b0b6ae0",
+    "newFieldCount": 62,
+    "newSlotCount": 1325400305,
+    "oldFieldCount": 0,
+    "oldSlotCount": 0,
+    "proofBytes": 136080,
+    "publicEndpointsBound": true,
+    "reproved": false,
+    "requestSha256": "29c5e91d2623712699f641c83dba7f302b597adb85361bec1084fbb58ca4f9e4",
+    "stateTreeHeight": 31,
+    "submitted": false,
+    "verifierFingerprint": "38529e5fe3ba4cc8989a14def56fe1490e0b494262c3ef4d9aaa3840b62d49a5"
+  },
+  "provisionalMarketId": 480,
+  "provisionalKey": {
+    "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+    "fingerprint": "3ac5a27a6cea3222aada4493846dc36f409ab7e7691b861f8e5e8f71efb3936a",
+    "orderingModel": "previous-checkpoint-seeded-v1",
+    "producerInfluence": true,
+    "profile": "compact-v1",
+    "publicKeyHash": "2df0eded6ac5d9791e27a2598f6c79c176f0ba4e620114ccbdaf3470d800fef2",
+    "publicKeyParam": "a92d5f86c90af2dd925d97251b4c356266e35dd07b7de574ca89fd8057462b49",
+    "qualifiedRandomness": false,
+    "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+    "sdkProfile": "sdk-audit-20261102-v1"
+  },
+  "config": {
+    "assetA": 56,
+    "assetB": 57,
+    "issuer": 1975680,
+    "target": 400,
+    "cap": 100,
+    "liquidity": 10,
+    "threshold": 80,
+    "unit": "1000000000000000000",
+    "base": "1000000000000000000",
+    "step": "10000000000000000",
+    "networkMagic": "1384803358401154921",
+    "rewardReceiver": 1975680
+  },
+  "fundingCheckpoint": 273362,
+  "historicalIssuerEndLeafMatchedAt": 150072,
+  "broadcasts": 0
+}

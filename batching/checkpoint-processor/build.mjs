@@ -12,7 +12,7 @@ export function buildProcessor({compiler,base,out,previous=false}){
  mkdirSync(out);for(const name of ['token','nft']){mkdirSync(resolve(out,name));copyFileSync(resolve(base,name,'compilation_artifact.json'),resolve(out,name,'compilation_artifact.json'));}copyFileSync(resolve(base,'native.json'),resolve(out,'native.json'));
  const token=read(resolve(out,'token/compilation_artifact.json')),nft=read(resolve(out,'nft/compilation_artifact.json')),records=[];
  for(const market of ['amm','bondingcurve']){
-  const baseline=read(resolve(base,market,'policy.json')),config={...baseline.config,networkMagic:net.stdout.trim(),rewardReceiver:600};
+  const baseline=read(resolve(base,market,'policy.json')),config={...baseline.config,networkMagic:net.stdout.trim(),rewardReceiver:baseline.config.rewardReceiver??600};
   const dir=resolve(out,market);mkdirSync(dir);const source=resolve(dir,'main.psy.rs');writeFileSync(source,(previous?generatePreviousCheckpointProcessor:generateCheckpointProcessor)(market,config),{flag:'wx'});
   const process=spawnSync(compiler,[source,resolve(dir,'compiled'),String(config.assetA),String(config.assetB)],{encoding:'utf8',maxBuffer:8000000});writeFileSync(resolve(dir,'compile.log'),(process.stdout??'')+(process.stderr??''),{flag:'wx'});
   if(process.error||process.status!==0)throw Error('processor compilation failed: '+market+' '+(process.error?.message??process.stderr));
