@@ -1,0 +1,46 @@
+{
+  "broadcast": false,
+  "financialOperations": 0,
+  "fullUpsVerified": false,
+  "networkMagic": "1384803358401154921",
+  "runtimeAttested": false,
+  "schema": 1,
+  "sdkManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467",
+  "sourceInputsSha256": "5b9e41b7c1352e18daa296340a321f5141ee0cb7a1f07c13a4e87ad48e09ba36",
+  "sources": [
+    {
+      "artifactSha256": "591336999bd2798d9545c3b545dbf33d6816e0c966fb8124f2f880bef6f47593",
+      "codeRoot": "30f06e6c5c897af41c08f0f86677c66096e533ce490c9817b5ddf7b5812a3ea6",
+      "contractId": 0,
+      "functionRoot": "03c697aa1180e94b046ffcbf0272cd12ce0fee948b216afceb8e1ef524cdcd7e",
+      "layoutRoot": "cd6931e5422fb07be012e3d0642bbffd0880bf499ecc87bcb822276d7426771c",
+      "methodCount": 3
+    },
+    {
+      "artifactSha256": "98ed7e8eabf46270aa54896965c2aa7413779fde799b514c98d6587cd9d16500",
+      "codeRoot": "f6bc6926cdceb256c892635174a5d8c1fa7a4b0cfcfc88b14ce254d19ef971e4",
+      "contractId": 56,
+      "functionRoot": "619799a83578b62b2a59d7674cf62fa492634ff9a9c8ba92e5775ff5afedd0ad",
+      "layoutRoot": "62224d708fde9cd6df9a304c2fc5eab0a376a30c13766a39407fcd8587a56724",
+      "methodCount": 2
+    },
+    {
+      "artifactSha256": "29dbf0e2cb6b9eb2b613ea1f8c590a60a0cebda005f0cd19cba06293099aa9cb",
+      "codeRoot": "6d13533747ba54a1d97044c020062b897fcba38c8ca1f95e1d2403cfd0f3e600",
+      "contractId": 57,
+      "functionRoot": "911b7e24d37950b26b8f3720c8ac158c1c58ab692f9ee861bc034e223894910d",
+      "layoutRoot": "62224d708fde9cd6df9a304c2fc5eab0a376a30c13766a39407fcd8587a56724",
+      "methodCount": 2
+    },
+    {
+      "artifactSha256": "445d7be9b81643c1bb30c28ba698837c6a57a915d99d9d7da46fd6f01006aac1",
+      "codeRoot": "b7493cacdb148ec8edb39495444024213142388f2b3a0fff0618650d1903724c",
+      "contractId": 58,
+      "functionRoot": "76210775ff71d265feb9a2b5e10a198ab09e9677961767eeff28d1c508b43b0a",
+      "layoutRoot": "a9008194809103c26715a39b20d2df6fc470d5ef74ae511dcd5a2fe69bb7cf79",
+      "methodCount": 9
+    }
+  ],
+  "verifierPackSha256": "1ee80a38e2526add5b2814747f734c668105c327431c2a8f592b9d04f9216d40",
+  "wallSeconds": 171.722985667
+}

@@ -57,3 +57,14 @@ A fresh local Gateway registry used the actual AMM 58 ABI, policy, vault key and
 The explicit selected-order UI now loads AMM 58 state without queue fields and distinguishes its order lifecycle in the account view. The unsigned planner has a separate selected-order route. It rejects queue consent and release, checks vault readiness and preserves exact nonce, deposit, recipient, fee, and dependency bindings. At checkpoint 284794 the real snapshot reported 21 A and 19.050340524836881460 B in reserves. Both QA FT issuers still had their administration flags set to active. The observation is displayed, while planning and wallet execution remain closed. The next release needs an authorized resolution of the actual asset administration state, then a reviewed extension-owned registry/WASM/verifier pack for the exact market and isolated wallet acceptance. No token administration action or browser transaction was sent. [Read-only evidence](evidence/STAG_AMM_58_BROWSER_READ_20261202.json).
 
 The user approved permanent renunciation for QA FT 56 and 57. The issuer 1975680 executed the two reviewed calls atomically in one complete UPS. Both operations were included at checkpoint 284859. The exact receipt and fresh state confirm each token has mint authority zero, renunciation flag one, and unchanged 18 decimals. Network fees were 1.000003 PSY. No AMM, vault, SDK, or Node update was performed. [Compact evidence](evidence/STAG_QA_FT_56_57_RENOUNCE_20261202.json).
+
+### AMM 58 wallet verifier export
+
+The frozen audit SDK reproduced the compiled code, layout and function roots
+for Native 0, QA FT 56 and 57, and AMM 58. The instance-specific verifier pack
+covers 16 methods. Its SHA-256 and per-contract provenance are recorded in
+[the export report](evidence/STAG_AMM_58_VERIFIER_EXPORT_20261202.json).
+This export establishes resource provenance. Browser installation, complete UPS
+verification in the extension, and a new wallet-originated trade and claim
+still require acceptance. A live read-only check produced an unsigned
+`close_swap_0` plan for the existing processed order at checkpoint 284870.
