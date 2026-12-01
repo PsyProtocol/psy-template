@@ -68,3 +68,10 @@ This export establishes resource provenance. Browser installation, complete UPS
 verification in the extension, and a new wallet-originated trade and claim
 still require acceptance. A live read-only check produced an unsigned
 `close_swap_0` plan for the existing processed order at checkpoint 284870.
+
+The locked audit-profile WASM build and sealed web binding succeeded. The
+wallet installer from wallet-security-20261016 inspected the actual compiled
+module and matched its embedded verifier digest against the AMM 58 pack and
+the selected-order registry. See the [wallet release report](evidence/STAG_AMM_58_WALLET_RELEASE_20261202.json).
+The build-only installer emitted a fresh release module. Extension activation
+and browser-originated settlement remain pending.

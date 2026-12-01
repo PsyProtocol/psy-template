@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "registryHashes": [
+    "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547"
+  ],
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "release": {
+    "sdkManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467",
+    "networkMagic": "1384803358401154921",
+    "wasmSha256": "31bd38d1cb7121b8c3267c6e09ee13178dbd65fba962c3bad7965c0d2708efed",
+    "verifierPackSha256": "1ee80a38e2526add5b2814747f734c668105c327431c2a8f592b9d04f9216d40"
+  },
+  "descriptor": {
+    "schema": 1,
+    "sdkManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467",
+    "networkMagic": "1384803358401154921",
+    "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+    "registryHashes": [
+      "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547"
+    ],
+    "bundleSha256": "0406ec0f9cd6bef62f906952ff5a91516667a10ca64b4ac89c91c9dde4d05d2e",
+    "verifierPackSha256": "1ee80a38e2526add5b2814747f734c668105c327431c2a8f592b9d04f9216d40",
+    "buildSha256": "301d7a9293879677ff6449ae1c48440d8fdf1cb0fa39e178490d96e79c140395",
+    "wasmSha256": "31bd38d1cb7121b8c3267c6e09ee13178dbd65fba962c3bad7965c0d2708efed",
+    "glueSha256": "2f4e120c14d8b4de71b6f23d02596bf9fdaff313dc64c0d39946f36da3eb12c5"
+  },
+  "activationPerformed": false,
+  "compiledIdentityVerified": true,
+  "financialOperations": 0,
+  "nftWrite": false,
+  "boundary": "build-time resource identity checks only; native verification, final approval and fresh RPC checks remain mandatory"
+}
