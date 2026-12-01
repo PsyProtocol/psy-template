@@ -30,8 +30,8 @@ export function projectAmmAccount(
     2: "Add liquidity",
     3: "Remove liquidity",
   }[order.kind];
-  let state =
-    "No open order; earlier admission consent may still lock new terms";
+  const selected = snapshot.queue === null;
+  let state = selected ? "No open order" : "No open order; earlier admission consent may still lock new terms";
   if (order.kind !== "0")
     state = !own
       ? "Order belongs to another vault; use its original pool"
@@ -41,7 +41,7 @@ export function projectAmmAccount(
           ? "Cancellation requested; no refund is implied"
           : Number(order.deadline) < snapshot.checkpoint
             ? "Admission deadline passed; an already frozen batch may still finish"
-            : "Open order; consent alone does not prove queue admission";
+            : selected ? "Open order awaiting Executor selection" : "Open order; consent alone does not prove queue admission";
   return JSON.parse(
     canonical({
       schema: 1,
@@ -58,9 +58,10 @@ export function projectAmmAccount(
         state,
         nonce: order.nonce,
         pool: order.pool,
-        consentEpoch: order.admission_epoch,
+        consentEpoch: selected ? null : order.admission_epoch,
       },
-      queue: {
+      ...(selected ? { assetAdministrationReady: snapshot.assets.every(asset => asset.administrationRenounced === true) } : {}),
+      queue: selected ? null : {
         phase: { 0: "Not open", 1: "Open", 2: "Sealed", 3: "Closed" }[
           snapshot.queue.phase
         ],

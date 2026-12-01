@@ -141,7 +141,10 @@ export async function loadGateway(file) {
         (a, b) => a - b,
       ),
     );
-    markets.set(m.marketId, { abi, config });
+    const selected = m.admissionMode === "explicit-selected-orders-v1";
+    assert.equal(policy.execution_scope === "explicit-selected-orders-v1", selected, "Reviewed AMM admission mode differs from policy");
+    if (selected) assert.ok(!abi.contract.methods.some(method => method.name === "request_admission"), "Selected-order AMM must not expose queue admission");
+    markets.set(m.marketId, { abi, config, selected });
   }
   const positions = c.positions
     ? await loadPositions(c.positions, c.rpcConfig)
@@ -281,7 +284,7 @@ export async function createGatewayAdapter(
       [m.vaultId],
       "Vault key registration changed",
     );
-    const { abi } = markets.get(marketId),
+    const { abi, selected } = markets.get(marketId),
       map = new Map(abi.contract.state.map((f) => [f.name, f]));
     const field = (u, name, i = 0) => {
       const f = map.get(name);
@@ -322,9 +325,7 @@ export async function createGatewayAdapter(
           "deadline",
           "nonce",
           "cancelled",
-          "admission_epoch",
-          "admission_cutoff",
-          "admission_nonce",
+          ...(selected ? [] : ["admission_epoch", "admission_cutoff", "admission_nonce"]),
         ].map(async (name) => [name, String(await field(userId, name))]),
       ),
     );
@@ -341,7 +342,7 @@ export async function createGatewayAdapter(
         ]),
       ),
     );
-    const queue = Object.fromEntries(
+    const queue = selected ? null : Object.fromEntries(
       await Promise.all(
         [
           ["epoch", "queue_epoch"],
@@ -365,7 +366,8 @@ export async function createGatewayAdapter(
           BigInt(a.decimals),
           "Canonical decimals changed",
         );
-        assert.equal(renounced, 1n, "Asset administration is mutable");
+        assert.ok(renounced === 0n || renounced === 1n, "Invalid asset administration flag");
+        if (!selected) assert.equal(renounced, 1n, "Asset administration is mutable");
         const wide = async (u, offset) =>
           decodeAmount(
             await Promise.all([
@@ -389,6 +391,7 @@ export async function createGatewayAdapter(
           contractId: a.contractId,
           symbol: a.symbol,
           decimals: a.decimals,
+          ...(selected ? { administrationRenounced: renounced === 1n } : {}),
           balance: String(balance),
           sentToVault: String(sentToVault),
           vaultSettled: String(vaultSettled),

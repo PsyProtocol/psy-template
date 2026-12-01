@@ -1,0 +1,27 @@
+{
+  "checkpoint": 284794,
+  "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "marketId": 58,
+  "userId": 1136000,
+  "pool": {
+    "reserveA": "21000000000000000000",
+    "reserveB": "19050340524836881460",
+    "totalShares": "20000000000000000000",
+    "ownedShares": "19999999999999999000"
+  },
+  "queue": null,
+  "assetAdministration": [
+    {
+      "contractId": 56,
+      "decimals": 18,
+      "administrationRenounced": false
+    },
+    {
+      "contractId": 57,
+      "decimals": 18,
+      "administrationRenounced": false
+    }
+  ],
+  "assurance": "rpc-observed",
+  "financialAuthorization": false
+}

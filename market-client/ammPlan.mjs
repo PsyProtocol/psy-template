@@ -110,33 +110,26 @@ export function validateSnapshot(
   });
   for (const field of ["reserveA", "reserveB", "totalShares", "ownedShares"])
     integer(snapshot.pool[field]);
-  for (const field of [
-    "kind",
-    "pool",
-    "nonce",
-    "side",
-    "deadline",
-    "cancelled",
-    "admission_epoch",
-    "admission_cutoff",
-    "admission_nonce",
-  ])
+  const selected = m.admissionMode === "explicit-selected-orders-v1";
+  for (const field of ["kind", "pool", "nonce", "side", "deadline", "cancelled"])
     integer(snapshot.order[field], RADIX - 1n);
-  for (const field of ["epoch", "phase", "cutoff", "count"])
-    integer(snapshot.queue[field], RADIX - 1n);
-  ok(
-    BigInt(snapshot.order.deadline) < 4294967296n &&
-      BigInt(snapshot.queue.cutoff) < 4294967296n,
-    "Checkpoint field overflow",
-  );
-  ok(
-    ["0", "1", "2", "3"].includes(snapshot.order.kind) &&
-      ["0", "1"].includes(snapshot.order.side) &&
-      ["0", "1"].includes(snapshot.order.cancelled) &&
-      ["0", "1", "2", "3"].includes(snapshot.queue.phase),
-    "Invalid order/queue state",
-  );
-  ok(BigInt(snapshot.queue.count) <= 4n, "Queue capacity");
+  ok(BigInt(snapshot.order.deadline) < 4294967296n, "Checkpoint field overflow");
+  ok(["0", "1", "2", "3"].includes(snapshot.order.kind) &&
+     ["0", "1"].includes(snapshot.order.side) &&
+     ["0", "1"].includes(snapshot.order.cancelled), "Invalid order/queue state");
+  if (selected) {
+    ok(snapshot.queue === null, "Selected-order snapshots must not contain queue state");
+    for (const field of ["admission_epoch", "admission_cutoff", "admission_nonce"])
+      ok(!Object.hasOwn(snapshot.order, field), "Selected-order snapshots must not contain queue consent");
+  } else {
+    for (const field of ["admission_epoch", "admission_cutoff", "admission_nonce"])
+      integer(snapshot.order[field], RADIX - 1n);
+    for (const field of ["epoch", "phase", "cutoff", "count"])
+      integer(snapshot.queue[field], RADIX - 1n);
+    ok(BigInt(snapshot.queue.cutoff) < 4294967296n, "Checkpoint field overflow");
+    ok(["0", "1", "2", "3"].includes(snapshot.queue.phase), "Invalid order/queue state");
+    ok(BigInt(snapshot.queue.count) <= 4n, "Queue capacity");
+  }
   integer(snapshot.funding.feeSent);
   integer(snapshot.funding.feeSettled);
   integer(snapshot.funding.feeClaimed);
@@ -225,6 +218,10 @@ export function buildAmmPlan(
     ].includes(kind),
     "Unsupported AMM action",
   );
+  const selected = m.admissionMode === "explicit-selected-orders-v1";
+  ok(!selected || !["admit", "release"].includes(kind), "Selected-order AMM does not use queue consent");
+  ok(!selected || snapshot.assets.every(asset => asset.administrationRenounced === true),
+    "Asset administration is mutable; transaction planning is unavailable");
   id(request.recipientId);
   ok(
     request.recipientId === userId,
@@ -284,15 +281,17 @@ export function buildAmmPlan(
       order.pool === "0" || order.pool === String(m.vaultId),
       "Previous pool consent requires its own authenticated closure snapshot",
     );
-    const consent = BigInt(order.admission_epoch);
-    ok(
-      order.admission_nonce !== order.nonce ||
-        consent === 0n ||
-        BigInt(snapshot.queue.epoch) > consent ||
-        (BigInt(snapshot.queue.epoch) === consent &&
-          snapshot.queue.phase === "3"),
-      "Previous admission consent still locks terms",
-    );
+    if (!selected) {
+      const consent = BigInt(order.admission_epoch);
+      ok(
+        order.admission_nonce !== order.nonce ||
+          consent === 0n ||
+          BigInt(snapshot.queue.epoch) > consent ||
+          (BigInt(snapshot.queue.epoch) === consent &&
+            snapshot.queue.phase === "3"),
+        "Previous admission consent still locks terms",
+      );
+    }
     ok(
       outstanding(a) === 0n &&
         outstanding(b) === 0n &&
@@ -300,18 +299,26 @@ export function buildAmmPlan(
         snapshot.funding.feeClaimed === snapshot.funding.feeSettled,
       "Unreconciled deposits or fees; never fund again",
     );
-    ok(
-      snapshot.queue.phase === "1" &&
-        Number(snapshot.queue.cutoff) >= snapshot.checkpoint &&
-        BigInt(snapshot.queue.count) < 4n,
-      "No open queue capacity; do not fund an unavailable queue",
-    );
-    ok(
-      end >= Number(snapshot.queue.cutoff),
-      "Order expires before the selected queue cutoff",
-    );
+    if (selected) {
+      ok(snapshot.lifecycle.batchReady === "1" && ["0", "3", "4"].includes(snapshot.lifecycle.batchPhase),
+        "Selected-order vault is not ready for a new order");
+    } else {
+      ok(
+        snapshot.queue.phase === "1" &&
+          Number(snapshot.queue.cutoff) >= snapshot.checkpoint &&
+          BigInt(snapshot.queue.count) < 4n,
+        "No open queue capacity; do not fund an unavailable queue",
+      );
+      ok(
+        end >= Number(snapshot.queue.cutoff),
+        "Order expires before the selected queue cutoff",
+      );
+    }
     ok(BigInt(order.nonce) + 1n < RADIX, "Order nonce exhausted");
   };
+  const afterOpen = selected
+    ? "After confirmation, the Executor must select this owner and nonce, then settle the batch before you can claim."
+    : "After confirmation, consent to the then-current open queue. Membership is not guaranteed by an unsigned plan.";
   const funding = (asset, amount) => {
     ok(
       amount > 0n && balance(asset) >= amount,
@@ -355,8 +362,7 @@ export function buildAmmPlan(
     );
     escrow();
     funding(side ? b : a, input);
-    next =
-      "After confirmation, consent to the then-current open queue. Membership is not guaranteed by an unsigned plan.";
+    next = afterOpen;
   } else if (kind === "add") {
     newOrder();
     ok(
@@ -391,8 +397,7 @@ export function buildAmmPlan(
     escrow();
     funding(a, x);
     funding(b, y);
-    next =
-      "After confirmation, consent to an open queue. Shares are internal pool units, not an FT balance.";
+    next = selected ? afterOpen : "After confirmation, consent to an open queue. Shares are internal pool units, not an FT balance.";
   } else if (kind === "remove") {
     newOrder();
     ok(
@@ -428,8 +433,7 @@ export function buildAmmPlan(
       minimumA: String(minA),
       minimumB: String(minB),
     };
-    next =
-      "An unsigned withdrawal does not burn LP. After order confirmation, consent to the open queue; only confirmed settlement creates claimable token outputs.";
+    next = selected ? afterOpen : "An unsigned withdrawal does not burn LP. After order confirmation, consent to the open queue; only confirmed settlement creates claimable token outputs.";
   } else {
     ok(
       request.amountA === "" && request.amountB === "",
@@ -437,7 +441,7 @@ export function buildAmmPlan(
     );
 
     const consentUnlocked = () =>
-      order.admission_nonce !== order.nonce ||
+      selected || order.admission_nonce !== order.nonce ||
       order.admission_epoch === "0" ||
       BigInt(snapshot.queue.epoch) > BigInt(order.admission_epoch) ||
       (snapshot.queue.epoch === order.admission_epoch &&
@@ -549,15 +553,19 @@ export function buildAmmPlan(
             snapshot.funding.feeSent === snapshot.funding.feeSettled,
           "Outstanding deposits prevent closure",
         );
-        const epoch = BigInt(order.admission_epoch);
-        ok(
-          order.admission_nonce !== order.nonce ||
-            epoch === 0n ||
-            BigInt(snapshot.queue.epoch) > epoch ||
-            (BigInt(snapshot.queue.epoch) === epoch &&
-              snapshot.queue.phase === "3"),
-          "Accepted epoch still locks closure",
-        );
+        if (selected) {
+          ok(BigInt(snapshot.lifecycle.consumed) >= BigInt(order.nonce), "Selected order has not been consumed");
+        } else {
+          const epoch = BigInt(order.admission_epoch);
+          ok(
+            order.admission_nonce !== order.nonce ||
+              epoch === 0n ||
+              BigInt(snapshot.queue.epoch) > epoch ||
+              (BigInt(snapshot.queue.epoch) === epoch &&
+                snapshot.queue.phase === "3"),
+            "Accepted epoch still locks closure",
+          );
+        }
         calls.push(
           market(
             order.kind === "3"

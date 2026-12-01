@@ -23,6 +23,7 @@ export interface MarketSnapshot {
     contractId: number;
     symbol: string;
     decimals: number;
+    administrationRenounced?: boolean;
     balance: string;
     claimableFromVault: string;
     sentToVault: string;
@@ -35,9 +36,9 @@ export interface MarketSnapshot {
     cancelled: string;
     side: string;
     deadline: string;
-    admission_epoch: string;
-    admission_cutoff: string;
-    admission_nonce: string;
+    admission_epoch?: string;
+    admission_cutoff?: string;
+    admission_nonce?: string;
   };
   funding: {
     feeSent: string;
@@ -53,7 +54,7 @@ export interface MarketSnapshot {
     batchReady: string;
     batchPhase: string;
   };
-  queue: { phase: string; epoch: string; count: string; cutoff: string };
+  queue: { phase: string; epoch: string; count: string; cutoff: string } | null;
 }
 export interface MarketRequest {
   kind:

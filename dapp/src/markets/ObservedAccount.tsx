@@ -117,7 +117,7 @@ export function ObservedAccount({
           <strong>{view.order.type}</strong>
           <p className="small-note">{view.order.state}</p>
         </section>
-        <section>
+        {view.queue ? <section>
           <h3>Queue epoch {view.queue.epoch}</h3>
           <strong>
             {view.queue.phase} · {view.queue.members}/4 members
@@ -127,8 +127,11 @@ export function ObservedAccount({
             {view.order.consentEpoch}; membership and a unique execution result
             are not inferred.
           </p>
-        </section>
+        </section> : <section><h3>Explicit order selection</h3><p>The Executor selects confirmed orders for settlement.</p></section>}
       </div>
+      {view.assetAdministrationReady === false && (
+        <p role="status">Transaction planning is unavailable while token administration remains active.</p>
+      )}
       <h3>Prepare the next action</h3>
       <p className="small-note">
         Each button reads fresh state and produces an unsigned plan only.
@@ -141,7 +144,7 @@ export function ObservedAccount({
             key={a.contractId}
             className="secondary-button"
             disabled={
-              view.stale ||
+              view.stale || view.assetAdministrationReady === false ||
               BigInt(
                 snapshot.assets.find((x) => x.contractId === a.contractId)!
                   .claimableFromVault,
@@ -155,7 +158,7 @@ export function ObservedAccount({
         <button
           className="secondary-button"
           disabled={
-            view.stale || BigInt(snapshot.funding.nativeClaimable) === 0n
+            view.stale || view.assetAdministrationReady === false || BigInt(snapshot.funding.nativeClaimable) === 0n
           }
           onClick={() => action("claim-native", 0)}
         >
@@ -169,11 +172,11 @@ export function ObservedAccount({
             ["recover", "Prepare funding recovery"],
             ["close", "Prepare order closure"],
           ] as const
-        ).map(([kind, label]) => (
+        ).filter(([kind]) => view.queue || (kind !== "admit" && kind !== "release")).map(([kind, label]) => (
           <button
             key={kind}
             className="secondary-button"
-            disabled={view.stale}
+            disabled={view.stale || view.assetAdministrationReady === false}
             onClick={() => action(kind)}
           >
             {label}

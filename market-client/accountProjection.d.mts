@@ -14,9 +14,10 @@ export interface AmmAccountView {
     state: string;
     nonce: string;
     pool: string;
-    consentEpoch: string;
+    consentEpoch: string | null;
   };
-  queue: { phase: string; epoch: string; cutoff: string; members: string };
+  queue: { phase: string; epoch: string; cutoff: string; members: string } | null;
+  assetAdministrationReady?: boolean;
   lp: { rawShares: string; totalRawShares: string };
   assets: {
     contractId: number;

@@ -296,3 +296,21 @@ test("account lifecycle bounds and funding cursors cannot be omitted or forged",
     assert.throws(() => plan(s));
   }
 });
+
+test("explicit selection plans a funded swap without queue consent and rejects invented queue state", () => {
+  const selected = structuredClone(registry);
+  selected.markets[0].admissionMode = "explicit-selected-orders-v1";
+  const s = make();
+  s.queue = null;
+  for (const asset of s.assets) asset.administrationRenounced = true;
+  for (const name of ["admission_epoch", "admission_cutoff", "admission_nonce"]) delete s.order[name];
+  const build = (snapshot, request = swapRequest()) =>
+    buildAmmPlan(snapshot, request, selected, { now: NOW, registryHash });
+  const result = build(s);
+  assert.deepEqual(result.calls.map(c => c.method_name), ["open_swap", "simple_transfer", "transfer"]);
+  assert.equal(result.financialAuthorization, false);
+  assert.throws(() => build({...s, assets: s.assets.map(asset => ({...asset, administrationRenounced: false}))}), /administration is mutable/);
+  assert.throws(() => build({...s, queue: make().queue}), /must not contain queue state/);
+  assert.throws(() => build({...s, lifecycle: {...s.lifecycle, batchPhase: "1"}}), /not ready/);
+  assert.throws(() => build(s, {...swapRequest(), kind: "admit"}), /does not use queue consent/);
+});
