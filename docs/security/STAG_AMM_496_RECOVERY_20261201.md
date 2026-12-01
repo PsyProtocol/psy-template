@@ -99,3 +99,18 @@ compiler wrappers are still needed to close the integrity check. See the
 [per-file mismatch report](evidence/STAG_FROZEN_BROWSER_SDK_REBUILD_20261202.json).
 The wallet build gate remains closed. No browser wallet was loaded and no
 close, order, settlement or claim was broadcast.
+
+The original browser build script was recovered from local reflog commit
+`6e3648b4`. Its SHA-256
+`310bccc58eda4807d88786e59eda5902c3c3468fbb5996b2c0a49c0a5b72dddf`
+matches the pre-existing migration index. The historical workspace paths,
+WASI archive bytes, SDK/compiler commits and recorded build settings were
+used in a second successful rebuild. The two compiler wrapper hashes changed
+relative to the first rebuild, yet still differ from the frozen manifest.
+All 470 other files match. The wallet's unmodified SDK guard rejected the
+distribution. See the [original-path rebuild comparison](evidence/STAG_FROZEN_BROWSER_SDK_ORIGINAL_PATH_20261202.json).
+
+The AMM 58 gateway observed checkpoint 285236 for user 1136000. Order nonce
+3 equals the vault consumed marker, and the order record is still open.
+The dedicated browser displayed the reviewed AMM 58 deployment. No extension
+installation, close, order, settlement or claim occurred in this attempt.

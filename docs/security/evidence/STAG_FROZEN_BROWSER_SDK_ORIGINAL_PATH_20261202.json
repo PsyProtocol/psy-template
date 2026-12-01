@@ -1,0 +1,19 @@
+{
+  "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+  "compilerCommit": "4789838eb25c6da5c8d1402febf213f5c447a8e1",
+  "expectedMembers": 472,
+  "actualMembers": 472,
+  "matchingMembers": 470,
+  "mismatches": {
+    "local-web-compiler/wasm-binary.cjs": {
+      "expected": "481608d166caf908c849be114d562f1a07a2b3ba45279289a5c075ba7b41aa87",
+      "actual": "4e3b8bc1f6054d05a804de61276ffcd55c5bd0d41fbe87646f36a63478f5476a"
+    },
+    "local-web-compiler/wasm-binary.mjs": {
+      "expected": "aa677c0508f4f83da1005fccb377e7f3862b681574c8b21c8b71fc8915043fd5",
+      "actual": "45dc0e77262e7d47b984858430af7984bf1130cce950deb10c4d6da79aad343a"
+    }
+  },
+  "walletGuardPassed": false,
+  "guardError": "SDK distribution differs from the reviewed frozen SDK build"
+}
