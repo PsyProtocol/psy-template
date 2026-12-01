@@ -1,0 +1,28 @@
+{
+  "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+  "compilerCommit": "4789838eb25c6da5c8d1402febf213f5c447a8e1",
+  "expectedMembers": 472,
+  "actualMembers": 472,
+  "matchingMembers": 472,
+  "mismatches": {},
+  "walletGuardPassed": true,
+  "compilerRecovery": {
+    "workerSha256": "9afb3aaa83ff5ecc8bcdda3dba64041f7aaf96b29e9ad3321d4db941f1aec2a7",
+    "wasmSha256": "161584df9404ecb70156254fdddc02261f1950cfc7f844f579c49dce72744fc7",
+    "originalPathComparison": {
+      "differentSections": [
+        "code"
+      ],
+      "differentFunctions": 8,
+      "totalFunctions": 4050
+    }
+  },
+  "wallet": {
+    "frozenInstalledPackageVerified": true,
+    "stagingBuildPassed": true,
+    "manifestSha256": "626f93a782cd14393f99e5df2c20fdfaa812d7c532b63b0fbfaf47c2c9990a6c",
+    "verifierWasmSha256": "31bd38d1cb7121b8c3267c6e09ee13178dbd65fba962c3bad7965c0d2708efed",
+    "browserInstalled": false
+  },
+  "financialOperations": 0
+}

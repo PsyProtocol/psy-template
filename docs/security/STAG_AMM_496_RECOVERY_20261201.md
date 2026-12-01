@@ -114,3 +114,21 @@ The AMM 58 gateway observed checkpoint 285236 for user 1136000. Order nonce
 3 equals the vault consumed marker, and the order record is still open.
 The dedicated browser displayed the reviewed AMM 58 deployment. No extension
 installation, close, order, settlement or claim occurred in this attempt.
+
+The archived QA wallet worker supplied the original compiler WASM. The
+[recovery tool](../../market-client/wallet/native/recoverCompilerBytes.py)
+reconstructs the two module wrappers only when both digests match the frozen
+wallet manifest. Comparison with the original-path rebuild found differences
+in eight of 4,050 function bodies in the WASM code section. All other
+sections match, isolating the residual mismatch to emitted code. The exact
+historical code-generation input responsible for those eight differences
+was not established.
+
+Both the source package and the wallet's installed package passed all 472
+distribution checks. The staging extension built with the exact AMM 58
+verification WASM. Two historical test-only importers in the isolated
+wallet snapshot were pointed at the preserved historical fixture so they
+did not read the single-market staging registry as a dual-registry fixture.
+The verification and transaction sources were not changed for this build.
+See the [recovery report](evidence/STAG_FROZEN_BROWSER_SDK_RECOVERED_20261202.json).
+Extension loading and live transactions remain pending.
