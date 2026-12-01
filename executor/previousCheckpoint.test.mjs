@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';import {join} from 'node:path';
-import {scanPrevious,validatePreviousPlan} from './previousCheckpointReader.mjs';
+import {scanPrevious,validatePreviousPlan,previousCommitWindowOpen} from './previousCheckpointReader.mjs';
 import {PREVIOUS_TAG,processorRequest,validateProcessorFields} from '../batching/checkpoint-processor/policy.mjs';
 import {parseLosslessJson,FEE_ESCROW,encodeAmount} from '../amm/u124/client.mjs';
 import {validateOptions} from './config.mjs';
@@ -34,7 +34,11 @@ for(const market of ['amm','bondingcurve'])for(const count of [2,3,4])test(`${ma
  await assert.rejects(scanPrevious(options,async()=>state,files,{...hooks,deriveOrder:async()=>sparse}),/complete native-derived permutation/);
  assert.equal(quotes,1,'malformed rank stops before quote');
  state.checkpoint=100;assert.equal((await scanPrevious(options,async()=>state,files,hooks)).reason,'awaiting-fixed-previous-checkpoint');
- state.checkpoint=110;late=true;assert.equal((await scanPrevious(options,async()=>state,files,hooks)).reason,'fixed-source-vault-mismatch-awaiting-expiry');
+ state.checkpoint=110;late=true;
+ const blocked=await scanPrevious(options,async()=>state,files,hooks);
+ assert.equal(blocked.reason,'fixed-source-vault-mismatch-awaiting-expiry');
+ assert.equal(blocked.fixedDrawCheckpoint,'101');
+ assert.equal(blocked.observedDrawVaultCheckpoint,'101');
  assert.equal(quotes,1,'late commitment must not quote or select a replacement seed');
  state.checkpoint=201;const expired=await scanPrevious(options,async()=>state,files,hooks);assert.equal(parseLosslessJson(expired.action.submission).software_defined_call.inputs[0],3n);assert.equal(quotes,1);
  const wrong=[...f];wrong[78]=0n;assert.throws(()=>processorRequest(policy,wrong));
@@ -75,4 +79,11 @@ test('an expired producer plan only routes explicitly enrolled recovery',async()
  assert.equal(result.action.kind,'batch_maintenance');
  const refund=parseLosslessJson(result.action.submission).contract_calls.find(c=>c.method_name==='recover_funding');
  assert.equal(refund.inputs[0],BigInt(U));
+});
+
+test('a prepared previous-checkpoint commit cannot be broadcast at or after its fixed draw',()=>{
+ assert.ok(previousCommitWindowOpen(100n,100));
+ assert.equal(previousCommitWindowOpen(100n,101),false);
+ assert.equal(previousCommitWindowOpen(100n,120),false);
+ assert.throws(()=>previousCommitWindowOpen(100n,99),/checkpoint observation/);
 });

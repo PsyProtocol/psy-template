@@ -18,6 +18,12 @@ export async function loadPreviousFiles(o){const [abi,config,policy]=await Promi
 export function previousTask(policy,fields,until,extra={}){
  return {kind:['','batch_commit','batch_settle','batch_expire','batch_maintenance'][Number(fields[0])],profile:'compact-v1',batchId:fields[1].toString(),validUntilCheckpoint:String(until),...extra,submission:losslessJson(processorRequest(policy,fields))};
 }
+// A commit fixes the draw one checkpoint after the UPS proof context.
+export function previousCommitWindowOpen(sourceCheckpoint, observedCheckpoint) {
+ const source=BigInt(sourceCheckpoint), observed=BigInt(observedCheckpoint);
+ assert.ok(source>0n&&observed>=source,'invalid commit checkpoint observation');
+ return observed===source;
+}
 export async function scanPrevious(o,readState,files,{deriveOrder,quote}){
  const s=await readState(o.rpcConfig),{abi,config,policy}=files,V=o.vaultId,C=o.contractId;
  const offsets=new Map(abi.contract.state.map(f=>[f.name,f.offset]));const at=(u,n,i=0)=>{assert.ok(offsets.has(n),'missing producer field '+n);return s.slot(u,C,offsets.get(n)+i);};
@@ -61,7 +67,9 @@ export async function scanPrevious(o,readState,files,{deriveOrder,quote}){
  assert.match(currentHash,/^[0-9a-f]{64}$/);
  if(sourceVault.last_checkpoint_id===undefined)throw Error('fixed source vault checkpoint unavailable');
  if(BigInt(sourceVault.last_checkpoint_id)!==cutoff||sourceHash!==currentHash)
-  return {checkpoint:s.checkpoint,phase,batch,action:null,reason:'fixed-source-vault-mismatch-awaiting-expiry'};
+  return {checkpoint:s.checkpoint,phase,batch,action:null,reason:'fixed-source-vault-mismatch-awaiting-expiry',
+   fixedDrawCheckpoint:draw.toString(),commitContextCheckpoint:cutoff.toString(),
+   observedDrawVaultCheckpoint:String(sourceVault.last_checkpoint_id),drawVaultMatchesCurrent:sourceHash===currentHash};
 
  const count=Number(await at(V,'batch_count'));assert.ok(Number.isInteger(count)&&count>=2&&count<=4);
  const root=await Promise.all([0,1,2,3].map(i=>at(V,'batch_root',i))),rows=[];
