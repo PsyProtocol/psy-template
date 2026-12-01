@@ -79,7 +79,9 @@ export async function scanBatch(options,readState=publicState,files){
  }
  const paired=['orderbook','nftmarket'].includes(market),limit=options.batchMemberLimit??(paired?4:2),selected=new Map();
  assert.ok(Number.isSafeInteger(limit)&&limit>=(paired?2:1)&&limit<=4,'invalid batch member limit');
- if(market==='orderbook'){
+ if(options.recoveryOnly){
+  // Keep the declared settlement plan intact while checking explicit exits.
+ }else if(market==='orderbook'){
   // Avoid selecting four asks while compatible bids are waiting. Prioritize
   // refunds, then earliest whole-order compatible pairs within discovered data.
   const enriched=await mapReads(available,async o=>({...o,...await funding(Number(o.owner))}));
@@ -97,13 +99,14 @@ export async function scanBatch(options,readState=publicState,files){
   }
  }else for(const row of available.slice(0,limit))selected.set(row.owner,row);
  if(!selected.size){
-  if(market==='bondingcurve'&&options.automaticGraduation){const sold=await scalar(V,'sold_lots'),phase=await scalar(V,'phase'),quote=await pair(V,'quote_reserve'),f=await funding(config.issuer);
+  if(!options.recoveryOnly&&market==='bondingcurve'&&options.automaticGraduation){const sold=await scalar(V,'sold_lots'),phase=await scalar(V,'phase'),quote=await pair(V,'quote_reserve'),f=await funding(config.issuer);
    if(phase===1n&&sold>=BigInt(config.threshold)&&f.fee_delta===FEE_ESCROW)return {checkpoint:s.checkpoint,phase,batch,action:maintenance('graduate',{x:quote,y:BigInt(config.unit)*(BigInt(config.cap+config.liquidity)-sold)},f.maintenanceCursor)};
   }
   // Orphan returns require an explicit sender enrollment. This materializes
   // their market tree and prevents a missing-tree proof from looking valid.
   let recovery=null;
-  for(const o of discovered){if(available.some(a=>a.owner===o.owner)||await scalar(Number(o.owner),'recovery_pool')!==BigInt(V))continue;
+  for(const o of discovered){if(await scalar(Number(o.owner),'recovery_pool')!==BigInt(V))continue;
+   if(available.some(a=>a.owner===o.owner)&&(!options.recoveryOnly||o.cancelled!==1n))continue;
    const f=await funding(Number(o.owner));const mask=(f.paid_a?1:0)+(f.paid_b?2:0)+(f.fee_delta?4:0);
    if(mask){if(s.contractStateRoot){const assets=market==='nftmarket'?[config.tokenId]:[config.assetA,config.assetB],missing=[];for(const asset of assets)if(await s.contractStateRoot(Number(o.owner),asset)==='0'.repeat(64))missing.push({userId:Number(o.owner),contractId:asset});if(missing.length)return {checkpoint:s.checkpoint,phase,batch,action:null,reason:'asset-account-initialization-required',missing};}recovery=maintenance(`recover_funding_${mask}`,{payer:o.owner,x:f.paid_a,y:f.paid_b,lots:f.fee_delta},f.maintenanceCursor);break;}
    if(market==='nftmarket'){const [sent,claimed]=await readTogether([s.slot(Number(o.owner),config.nftId,1182+35*V+32),s.slot(V,config.nftId,1182+35*Number(o.owner)+33)]);if(sent>claimed){recovery=maintenance('recover_nft',{payer:o.owner,nonce:claimed},`${sent}:${claimed}`);break;}}

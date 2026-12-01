@@ -24,7 +24,7 @@ export async function scanPrevious(o,readState,files,{deriveOrder,quote}){
  const pair=async(u,n,i)=>decodeAmount(await Promise.all([0,1].map(j=>at(u,n,(i===undefined?0:2*i)+j))));
  const [phase,batch,expiry,draw,cutoff]=await Promise.all(['batch_phase','batch_id','batch_expiry','processor_draw','batch_cutoff'].map(n=>at(V,n)));
  const pad=f=>{f=f.map(BigInt);while(f.length<80)f.push(0n);f[78]=PREVIOUS_TAG;return f;};
- const baseResult=async users=>{const result=await scanBatch({...o,users,batchMemberLimit:4},async()=>s,{abi,config,policy:policy.base});if(!result.action)return result;const f=pad(parseLosslessJson(result.action.submission).software_defined_call.inputs);return {...result,action:previousTask(policy,f,f[0]===1n?f[3]:BigInt(s.checkpoint)+64n)};};
+ const baseResult=async (users,recoveryOnly=false)=>{const result=await scanBatch({...o,users,recoveryOnly,batchMemberLimit:4},async()=>s,{abi,config,policy:policy.base});if(!result.action)return result;const f=pad(parseLosslessJson(result.action.submission).software_defined_call.inputs);return {...result,action:previousTask(policy,f,f[0]===1n?f[3]:BigInt(s.checkpoint)+64n)};};
  if(phase!==1n&&((await at(V,'batch_ready'))===0n||(o.kind==='bondingcurve'&&(await at(V,'phase'))===0n)))return baseResult([]);
  if(phase!==1n){
   assert.ok([0n,3n,4n].includes(phase),'producer atomic phase');
@@ -34,7 +34,10 @@ export async function scanPrevious(o,readState,files,{deriveOrder,quote}){
    for(const[n,w]of Object.entries(members(o.kind)))row[n]=w===2?await pair(owner,n):await at(owner,n);
    const paid=[];for(const[asset,cursor]of[[config.assetA,'settled_a'],[config.assetB,'settled_b']]){const sent=decodeAmount(await Promise.all([0,1].map(j=>s.slot(owner,asset,33554453+4*V+j))));const claimed=decodeAmount(await Promise.all([0,1].map(j=>s.slot(V,asset,33554455+4*owner+j))));const base=await pair(V,cursor,owner);assert.equal(base,claimed,'producer funding cursor drift');paid.push(sent-base);}
    row.paid_a=paid[0];row.paid_b=paid[1];row.fee_delta=(await s.slot(owner,0,3+2*V))-(await at(V,'settled_fee',owner));
-   if(row.pool!==BigInt(V)||!isLive(row,BigInt(s.checkpoint))||!validFunding(o.kind,row,config))return {checkpoint:s.checkpoint,action:null,reason:'complete-plan-live-funding-required'};rows.push(row);
+   if(row.pool!==BigInt(V)||!isLive(row,BigInt(s.checkpoint))||!validFunding(o.kind,row,config)){
+    const recovery=await baseResult(users,true);
+    return recovery.action||recovery.reason?recovery:{checkpoint:s.checkpoint,action:null,reason:'complete-plan-live-funding-required'};
+   }rows.push(row);
   }
   if(rows.length&&rows.length!==users.length)return {checkpoint:s.checkpoint,action:null,reason:'original-plan-must-not-be-partially-reselected'};
   const base=await scanBatch({...o,users,batchMemberLimit:4},async()=>s,{abi,config,policy:policy.base});if(!base.action)return base;

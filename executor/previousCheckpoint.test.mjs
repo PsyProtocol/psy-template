@@ -49,3 +49,30 @@ test('native producer mode requires explicit local trust acknowledgement',()=>{
  assert.equal(validateOptions({...base,testnetProfile:'sdk-audit-20261102-v1'}).testnetProfile,'sdk-audit-20261102-v1');
  for(const patch of [{producerSeedAcknowledgement:undefined},{producerSeedAcknowledgement:'unbiased'},{kind:'orderbook'},{batchExpiryCheckpoints:1},{network:'mainnet'},{ordering:'random'},{randomSeed:'11'}])assert.throws(()=>validateOptions({...base,...patch}));
 });
+
+test('an expired producer plan only routes explicitly enrolled recovery',async()=>{
+ const policy=await read('amm/policy.json');
+ const {abi}=await read('amm/compiled/compilation_artifact.json');
+ const offsets=new Map(abi.contract.state.map(f=>[f.name,f.offset]));
+ const values=new Map();
+ const V=100,U=200,S=300,C=policy.market_id;
+ const put=(u,c,i,v)=>values.set(`${u}:${c}:${i}`,BigInt(v));
+ const field=(u,n,v)=>put(u,C,offsets.get(n),v);
+ field(V,'batch_ready',1);
+ for(const u of [U,201]){field(u,'kind',2);field(u,'pool',V);field(u,'nonce',1);field(u,'deadline',99);}
+ put(U,policy.config.assetA,33554453+4*V,10);
+ put(U,0,3+2*V,FEE_ESCROW);
+ put(V,0,0,FEE_ESCROW);
+ const state={checkpoint:100,slot:async(u,c,i)=>values.get(`${u}:${c}:${i}`)??0n};
+ const options={kind:'amm',vaultId:V,contractId:C,batchSponsorId:S};
+ const files={abi,config:policy.config,policy,admissionPlan:{members:[U,201].map(owner=>({owner,nonce:'1'}))}};
+ const scan=()=>scanPrevious(options,async()=>state,files,{});
+ assert.equal((await scan()).action,null);
+ field(U,'recovery_pool',V);
+ assert.equal((await scan()).action,null);
+ field(U,'cancelled',1);
+ const result=await scan();
+ assert.equal(result.action.kind,'batch_maintenance');
+ const refund=parseLosslessJson(result.action.submission).contract_calls.find(c=>c.method_name==='recover_funding');
+ assert.equal(refund.inputs[0],BigInt(U));
+});
