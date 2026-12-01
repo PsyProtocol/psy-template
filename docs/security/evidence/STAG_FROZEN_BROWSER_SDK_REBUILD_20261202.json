@@ -1,0 +1,19 @@
+{
+  "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+  "compilerCommit": "4789838eb25c6da5c8d1402febf213f5c447a8e1",
+  "expectedMembers": 472,
+  "actualMembers": 472,
+  "matchingMembers": 470,
+  "mismatches": {
+    "local-web-compiler/wasm-binary.cjs": {
+      "expected": "481608d166caf908c849be114d562f1a07a2b3ba45279289a5c075ba7b41aa87",
+      "actual": "108e37cb04430da48a49006aff7388988e2e1a8700d79bd462a77a2baa70ff8a"
+    },
+    "local-web-compiler/wasm-binary.mjs": {
+      "expected": "aa677c0508f4f83da1005fccb377e7f3862b681574c8b21c8b71fc8915043fd5",
+      "actual": "1c29abb01643dea11f4afcb1a0d78ebafba244db8377d1e50c2c666e61189d34"
+    }
+  },
+  "compilerProvenanceMatches": true,
+  "packageMetadataMatches": true
+}

@@ -86,3 +86,16 @@ matched 458 of 472 pinned members and was excluded. See the
 [scoped release manifest](evidence/STAG_AMM_58_SCOPED_WALLET_20261202.json).
 No extension payment was initiated, and no new close, swap, settlement or
 claim receipt was generated.
+
+The browser SDK was rebuilt from the frozen audit SDK and compiler commits
+with Node.js 24.22.1, pnpm 10.17.0, Go 1.22.3, Rust nightly 2025-09-20 and
+WASI SDK 27 in an isolated workspace. The prover WASM and wrapper hashes
+match the reviewed distribution. Of 472 distribution files, 470 match.
+The two remaining compiler wrappers embed WASM with a different hash even
+though the compiler provenance and SDK package metadata match. The rebuilt
+compiler binary contains absolute local source paths, a potential source of
+the mismatch. The original compiler build paths and flags or exact archived
+compiler wrappers are still needed to close the integrity check. See the
+[per-file mismatch report](evidence/STAG_FROZEN_BROWSER_SDK_REBUILD_20261202.json).
+The wallet build gate remains closed. No browser wallet was loaded and no
+close, order, settlement or claim was broadcast.
