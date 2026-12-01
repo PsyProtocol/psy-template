@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "checkpoints": [
+    283404,
+    283405
+  ],
+  "proofs": [
+    {
+      "bytes": 130328,
+      "proofSha256": "87797e0531bcfd89140910b8ee6738ba14adaa03bae85110a586d102cbcc6c97",
+      "fingerprint": "6f09b487c377c6279a4d92e75f5eba3316a9d168be79c962568c62bc67ab8c0f",
+      "commonSha256": "bd7b8b4c937b134acf2bf69547776201a6a5115b63679e57b6944a804070377d",
+      "verifierOnlySha256": "d7b88b66ec9e61faa728d19ad5f6a2c0ec4acf792c6152140d412e26f7fcbf08",
+      "strictAndSdkDecodeEqual": true,
+      "sdkBorrowedVerified": false,
+      "sdkBorrowedError": "Condition failed: `vanishing_polys_zeta[i] == z_h_zeta * reduce_with_powers(chunk, zeta_pow_deg)`",
+      "applicationOwnedVerified": false,
+      "applicationOwnedError": "Condition failed: `vanishing_polys_zeta[i] == z_h_zeta * reduce_with_powers(chunk, zeta_pow_deg)`"
+    },
+    {
+      "bytes": 130328,
+      "proofSha256": "37bc9c39ac206ecdfafe9afbf073fab19608844ceab0830dd56f3d08d95c0dbd",
+      "fingerprint": "6f09b487c377c6279a4d92e75f5eba3316a9d168be79c962568c62bc67ab8c0f",
+      "commonSha256": "bd7b8b4c937b134acf2bf69547776201a6a5115b63679e57b6944a804070377d",
+      "verifierOnlySha256": "d7b88b66ec9e61faa728d19ad5f6a2c0ec4acf792c6152140d412e26f7fcbf08",
+      "strictAndSdkDecodeEqual": true,
+      "sdkBorrowedVerified": false,
+      "sdkBorrowedError": "Condition failed: `vanishing_polys_zeta[i] == z_h_zeta * reduce_with_powers(chunk, zeta_pow_deg)`",
+      "applicationOwnedVerified": false,
+      "applicationOwnedError": "Condition failed: `vanishing_polys_zeta[i] == z_h_zeta * reduce_with_powers(chunk, zeta_pow_deg)`"
+    }
+  ],
+  "control": {
+    "genesisCachedAndSourceResourcesEqual": true,
+    "genesisNativeVerified": true,
+    "genesisSdkBorrowedVerified": true,
+    "genesisApplicationOwnedVerified": true,
+    "canonicalGenesisVerified": false
+  },
+  "broadcast": false
+}
