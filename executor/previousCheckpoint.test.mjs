@@ -22,8 +22,8 @@ for(const market of ['amm','bondingcurve'])for(const count of [2,3,4])test(`${ma
   for(const[n,v]of Object.entries(fields))if(map.has('frozen_'+n))set('frozen_'+n,i,v);
   for(const[n,v]of Object.entries({x:market==='amm'?10n**20n:2n*10n**18n,y:1n,z:0n,paid_a:market==='amm'?10n**20n:0n,paid_b:market==='amm'?0n:2n*10n**18n}))encodeAmount(v).forEach((a,j)=>set('frozen_'+n+'_'+(j?'hi':'lo'),i,a));
  }
- let checkpoint=110,quotes=0;const rank=[...Array(count)].map((_,i)=>count-1-i).concat([...Array(4-count)].map((_,i)=>count+i));
- const state={checkpoint,coordinator:'readonly',slot:async(u,c,o)=>{assert.equal(u,V);assert.equal(c,C);return slots.get(o)??0n;},rpc:async(_url,method,args)=>{assert.equal(method,'psy_get_checkpoint_leaf_data');assert.equal(args.checkpoint_id,101);return {stats:{random_seed:'0'.repeat(63)+'b'}};}};
+ let checkpoint=110,quotes=0,late=false;const rank=[...Array(count)].map((_,i)=>count-1-i).concat([...Array(4-count)].map((_,i)=>count+i));
+ const state={checkpoint,coordinator:'readonly',network:{users_per_realm:1048576,realm_configs:[{id:0,rpc_url:['readonly']}]},slot:async(u,c,o)=>{assert.equal(u,V);assert.equal(c,C);return slots.get(o)??0n;},rpc:async(_url,method,args)=>{if(method==='psy_get_user_leaf_data')return {last_checkpoint_id:late?101n:100n};if(method==='psy_get_user_tree_leaf_hash')return 'f'.repeat(64);assert.equal(method,'psy_get_checkpoint_leaf_data');assert.equal(args.checkpoint_id,101);return {stats:{random_seed:'0'.repeat(63)+'b'}};}};
  const options={kind:market,vaultId:V,contractId:C};const files={abi,policy,config:policy.config};
  const hooks={deriveOrder:async input=>{assert.equal(input.checkpoint,'101');assert.deepEqual(input.owners.slice(count),Array(4-count).fill('0'));assert.deepEqual(input.nonces.slice(count),Array(4-count).fill('0'));return rank;},quote:async task=>{quotes++;const f=parseLosslessJson(task.submission).software_defined_call.inputs;assert.equal(f[78],PREVIOUS_TAG);assert.equal(f[73]+f[79],BigInt(count)*FEE_ESCROW);return 1000030000n;}};
  const result=await scanPrevious(options,async()=>state,files,hooks);assert.equal(quotes,1);const f=parseLosslessJson(result.action.submission).software_defined_call.inputs;
@@ -34,6 +34,8 @@ for(const market of ['amm','bondingcurve'])for(const count of [2,3,4])test(`${ma
  await assert.rejects(scanPrevious(options,async()=>state,files,{...hooks,deriveOrder:async()=>sparse}),/complete native-derived permutation/);
  assert.equal(quotes,1,'malformed rank stops before quote');
  state.checkpoint=100;assert.equal((await scanPrevious(options,async()=>state,files,hooks)).reason,'awaiting-fixed-previous-checkpoint');
+ state.checkpoint=110;late=true;assert.equal((await scanPrevious(options,async()=>state,files,hooks)).reason,'fixed-source-vault-mismatch-awaiting-expiry');
+ assert.equal(quotes,1,'late commitment must not quote or select a replacement seed');
  state.checkpoint=201;const expired=await scanPrevious(options,async()=>state,files,hooks);assert.equal(parseLosslessJson(expired.action.submission).software_defined_call.inputs[0],3n);assert.equal(quotes,1);
  const wrong=[...f];wrong[78]=0n;assert.throws(()=>processorRequest(policy,wrong));
  state.checkpoint=110;set('processor_draw',0,102);

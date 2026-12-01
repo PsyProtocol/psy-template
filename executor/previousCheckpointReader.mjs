@@ -44,6 +44,22 @@ export async function scanPrevious(o,readState,files,{deriveOrder,quote}){
  assert.ok(draw===cutoff+1n&&draw>0n&&draw<expiry&&expiry<1n<<32n,'fixed source must follow the original commit context and precede expiry');
  if(BigInt(s.checkpoint)>expiry){const f=pad(Array(74).fill(0n));f[0]=3n;f[1]=batch;return {checkpoint:s.checkpoint,action:previousTask(policy,f,BigInt(s.checkpoint)+64n)};}
  if(BigInt(s.checkpoint)<draw)return {checkpoint:s.checkpoint,action:null,reason:'awaiting-fixed-previous-checkpoint'};
+ // A late commitment can be visible now without having existed at the draw.
+ // Check the same source condition as the native prover before quoting.
+ const realm=s.network.realm_configs.find(r=>r.id===Math.floor(V/s.network.users_per_realm));
+ assert.ok(realm?.rpc_url[0],'vault realm unavailable');
+ const vaultRead=(method,checkpoint_id)=>s.rpc(realm.rpc_url[0],method,{checkpoint_id,user_id:V},{exactIntegers:true});
+ const [sourceVault,sourceHash,currentHash]=await Promise.all([
+  vaultRead('psy_get_user_leaf_data',Number(draw)),
+  vaultRead('psy_get_user_tree_leaf_hash',Number(draw)),
+  vaultRead('psy_get_user_tree_leaf_hash',s.checkpoint),
+ ]);
+ assert.match(sourceHash,/^[0-9a-f]{64}$/);
+ assert.match(currentHash,/^[0-9a-f]{64}$/);
+ if(sourceVault.last_checkpoint_id===undefined)throw Error('fixed source vault checkpoint unavailable');
+ if(BigInt(sourceVault.last_checkpoint_id)!==cutoff||sourceHash!==currentHash)
+  return {checkpoint:s.checkpoint,phase,batch,action:null,reason:'fixed-source-vault-mismatch-awaiting-expiry'};
+
  const count=Number(await at(V,'batch_count'));assert.ok(Number.isInteger(count)&&count>=2&&count<=4);
  const root=await Promise.all([0,1,2,3].map(i=>at(V,'batch_root',i))),rows=[];
  for(let i=0;i<4;i++){const row={index:i,owner:await at(V,'frozen_owner',i),done:await at(V,'batch_done',i)};
