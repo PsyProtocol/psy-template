@@ -1,0 +1,69 @@
+{
+  "marketId": 58,
+  "vaultId": 570752,
+  "tokenA": 56,
+  "tokenB": 57,
+  "wallet": 1136000,
+  "mode": "deterministic",
+  "swapInputBaseUnits": "1000000000000000000",
+  "swapOutputAndCreditBaseUnits": "949659475163118540",
+  "reservesBeforeBaseUnits": [
+    "20000000000000000000",
+    "20000000000000000000"
+  ],
+  "reservesAfterBaseUnits": [
+    "21000000000000000000",
+    "19050340524836881460"
+  ],
+  "receipts": [
+    {
+      "step": "lp_order",
+      "checkpoint": 284506,
+      "contentHash": "e0262798a80b746f7aea67eddd04a6e34760faac86d674a66c70abed0c7024dd",
+      "feesBaseUnits": 1000008000
+    },
+    {
+      "step": "lp_commit",
+      "checkpoint": 284560,
+      "contentHash": "8ae7b50b2c01bc970dd59d0b922bf24a4ef48068bfeb3d7bd6f35afde9f224ef",
+      "feesBaseUnits": 1000012000
+    },
+    {
+      "step": "lp_settle",
+      "checkpoint": 284599,
+      "contentHash": "7cd3fae59ecc33ad04e340198ab31d0c7ea38cd562a59ff6b56aea4e8340ee23",
+      "feesBaseUnits": 1000017000
+    },
+    {
+      "step": "swap_sponsor",
+      "checkpoint": 284622,
+      "contentHash": "711d06f8a715a184a1e1120f96f3e7282d0a28ac81604003865287744a07b888",
+      "feesBaseUnits": 1000003000
+    },
+    {
+      "step": "swap_order",
+      "checkpoint": 284648,
+      "contentHash": "9733a38a9d97ef484dd2578b4489d4a38dc07d21bb94cfe479a48e42cbeec244",
+      "feesBaseUnits": 1000008000
+    },
+    {
+      "step": "swap_commit",
+      "checkpoint": 284681,
+      "contentHash": "0ad5e3cf75767ed814577e92444e007c0c4c57928acf88a4d3bc624de011e2c2",
+      "feesBaseUnits": 1000021000
+    },
+    {
+      "step": "swap_settle",
+      "checkpoint": 284719,
+      "contentHash": "50cfc94ee0ecc739dae0ed68e81cea9dea11f0b84056e2ff4bd47816d56d257b",
+      "feesBaseUnits": 1000012000
+    },
+    {
+      "step": "swap_claim",
+      "checkpoint": 284743,
+      "contentHash": "fd9a6f0e2dca7a85839a2b89391cbdce0a5721948e0916e9bce13ff4787daa4f",
+      "feesBaseUnits": 1000003000
+    }
+  ],
+  "totalFeesForListedReceiptsBaseUnits": 8000084000
+}
