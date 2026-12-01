@@ -46,5 +46,6 @@ test('native producer mode requires explicit local trust acknowledgement',()=>{
  const asset=id=>({contractId:id,codeRoot:'a'.repeat(64),layoutRoot:'b'.repeat(64),abi:'abi.json'});
  const base={kind:'amm',profile:'previous-checkpoint-seeded-v1',network:'testnet',testnetProfile:'mainnet-beta-20261027-v1',contractId:1000,vaultId:100,batchSponsorId:300,publicKeyHash:'c'.repeat(64),fingerprint:'d'.repeat(64),codeRoot:'a'.repeat(64),layoutRoot:'b'.repeat(64),walletSha256:'e'.repeat(64),wallet:'wallet',abi:'abi',rpcConfig:'rpc',driverConfig:'config',policy:'policy',dependencyBindings:'deps',admissionPlan:'plan',runtimeDirectory:'runtime',assetA:asset(42),assetB:asset(43),producerSeedAcknowledgement:'producer-may-bias-v1'};
  assert.equal(validateOptions(base).batchMemberLimit,4);
+ assert.equal(validateOptions({...base,testnetProfile:'sdk-audit-20261102-v1'}).testnetProfile,'sdk-audit-20261102-v1');
  for(const patch of [{producerSeedAcknowledgement:undefined},{producerSeedAcknowledgement:'unbiased'},{kind:'orderbook'},{batchExpiryCheckpoints:1},{network:'mainnet'},{ordering:'random'},{randomSeed:'11'}])assert.throws(()=>validateOptions({...base,...patch}));
 });
