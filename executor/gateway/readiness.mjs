@@ -1,6 +1,6 @@
 import {
   nativeProfile,
-  isMainnetBetaProfile,
+  isReviewedNativeProfile,
   MAINNET_BETA_PROFILE,
   RESET_CHAIN_ROOT,
   RESET_NATIVE_BINDING,
@@ -76,7 +76,7 @@ export function createReadinessReader({
       result.nativeCodeRoot = leaf.code_root;
       result.nativeFunctionRoot = leaf.function_tree_root;
       // Select the exact reviewed schema. Do not coerce hash owners to user IDs.
-      result.nativeSchemaCompatible = isMainnetBetaProfile(
+      result.nativeSchemaCompatible = isReviewedNativeProfile(
         nativeProfile(registry),
       )
         ? leaf.deployer === 0

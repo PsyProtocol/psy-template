@@ -254,7 +254,7 @@ export async function createGatewayAdapter(
     await current();
     const s = await readState(c.rpcConfig, { fetchImpl: boundedPublicFetch });
     assert.equal(s.networkName, registry.network.name);
-    assert.equal(String(s.network.magic), registry.network.magic);
+    assert.equal(BigInt(s.network.magic), BigInt(registry.network.magic));
     assert.equal(s.network.users_per_realm, registry.network.usersPerRealm);
     await Promise.all(
       m.dependencies.map(async (expected) => {
