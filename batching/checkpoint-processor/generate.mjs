@@ -79,3 +79,20 @@ export function generatePreviousCheckpointProcessor(market,config){
  const old='draw_checkpoint <= ctx.checkpoint_id';assert.equal(source.split(old).length,2);
  return source.replace(old,'draw_checkpoint == ctx.checkpoint_id');
 }
+
+// Offline successor source. The live build does not select this generator.
+// A separate proof of inclusion before seed publication is still required.
+export function generateDelayedCheckpointCandidate(market, config, drawDelay) {
+ assert.ok(Number.isSafeInteger(drawDelay) && drawDelay >= 2 && drawDelay <= 512, 'bounded fixed draw delay');
+ const source = generatePreviousCheckpointProcessor(market, config);
+ const commit = methodSpans(source).find(m => m.name === 'commit_batch');
+ const body = source.slice(commit.start, commit.end);
+ const expiry = 'ctx.checkpoint_id + 1 < self.batch_expiry';
+ const assignment = 'self.processor_draw = ctx.checkpoint_id + 1;';
+ assert.equal(body.split(expiry).length, 2, 'one draw expiry constraint');
+ assert.equal(body.split(assignment).length, 2, 'one draw assignment');
+ const delayed = body
+  .replace(expiry, `ctx.checkpoint_id + ${drawDelay} < self.batch_expiry`)
+  .replace(assignment, `self.processor_draw = ctx.checkpoint_id + ${drawDelay};`);
+ return source.slice(0, commit.start) + delayed + source.slice(commit.end);
+}
