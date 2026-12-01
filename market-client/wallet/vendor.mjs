@@ -35,9 +35,11 @@ paths.add(resolve(root, "market-client/wallet/native/ownedLoader.d.mts"));
 paths.add(resolve(root, "market-client/protocol.d.mts"));
 paths.add(resolve(root, "market-client/rpcWire.d.mts"));
 paths.add(resolve(root, "token/wide/arithmetic.d.mts"));
-// Optional reviewed-directory pair is explicit; no search or protocol fallback.
-if(Boolean(process.argv[3])!==Boolean(process.argv[4])||process.argv.length>5)
-  throw Error("Supply both reviewed market and AMM directories or neither");
+// A scoped release can install a single registry without enabling other markets.
+const [, , , firstDirectory, secondDirectory] = process.argv;
+const single = firstDirectory === "--single";
+if (process.argv.length > 5 || Boolean(firstDirectory) !== Boolean(secondDirectory))
+  throw Error("Supply a reviewed directory pair or --single REVIEWED_DIRECTORY");
 function readReviewed(input){
  const dir=realpathSync(resolve(root,input)),allowed=realpathSync(resolve(root,"market-client/reviewed"));
  if(!dir.startsWith(allowed+"/"))throw Error("Reviewed input must remain inside the application review directory");
@@ -57,9 +59,9 @@ function readReviewed(input){
  const config=JSON.parse(configBytes);
  return {registry,registryHash,abis,networkConfig:config.networks[registry.network.name]};
 }
-const bundle=readReviewed(process.argv[3]??"market-client/reviewed/mainnet-beta-markets-20261027-v3");
-bundle.amm=readReviewed(process.argv[4]??"market-client/reviewed/mainnet-beta-amm-20261027-v2");
-if(canonical(bundle.amm.networkConfig)!==canonical(bundle.networkConfig)||canonical(bundle.amm.registry.network)!==canonical(bundle.registry.network))
+const bundle = readReviewed(single ? secondDirectory : firstDirectory ?? "market-client/reviewed/mainnet-beta-markets-20261027-v3");
+if (!single) bundle.amm = readReviewed(secondDirectory ?? "market-client/reviewed/mainnet-beta-amm-20261027-v2");
+if(bundle.amm && (canonical(bundle.amm.networkConfig)!==canonical(bundle.networkConfig)||canonical(bundle.amm.registry.network)!==canonical(bundle.registry.network)))
  throw Error("Reviewed wallet bundles use different network/chain domains");
 const registry=bundle.registry;
 mkdirSync(dest, { recursive: true });

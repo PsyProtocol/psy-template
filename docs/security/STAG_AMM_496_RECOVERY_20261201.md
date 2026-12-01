@@ -75,3 +75,14 @@ module and matched its embedded verifier digest against the AMM 58 pack and
 the selected-order registry. See the [wallet release report](evidence/STAG_AMM_58_WALLET_RELEASE_20261202.json).
 The build-only installer emitted a fresh release module. Extension activation
 and browser-originated settlement remain pending.
+
+The scoped wallet vendor build now accepts one explicitly reviewed registry.
+The AMM 58 export passed the vendor byte checks and the wallet installer
+inspected the exact verifier WASM against that export. The scoped static
+release was wired into a fresh wallet source snapshot. The frozen wallet SDK
+guard found the expected package/compiler metadata but the local audit package
+was missing its browser distribution. The nearest complete local distribution
+matched 458 of 472 pinned members and was excluded. See the
+[scoped release manifest](evidence/STAG_AMM_58_SCOPED_WALLET_20261202.json).
+No extension payment was initiated, and no new close, swap, settlement or
+claim receipt was generated.

@@ -22,3 +22,27 @@ test('wallet vendor build reproduces all public entry points and exact source by
   for(const name of ['SOURCE.json','bundle.json'])assert.deepEqual(readFileSync(join(temp,'first',name)),readFileSync(join(temp,'second',name)));
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+test('a scoped wallet bundle includes only the selected reviewed registry', () => {
+ const temp = mkdtempSync(join(tmpdir(), 'psy-vendor-single-'));
+ try {
+  const output = join(temp, 'vendor');
+  const run = spawnSync(process.execPath, [
+   resolve(import.meta.dirname, 'vendor.mjs'),
+   output,
+   '--single',
+   'market-client/reviewed/mainnet-beta-amm-20261027-v2',
+  ], {encoding: 'utf8'});
+  assert.equal(run.status, 0, run.stderr);
+  const bytes = readFileSync(join(output, 'bundle.json'));
+  const bundle = JSON.parse(bytes);
+  const source = JSON.parse(readFileSync(join(output, 'SOURCE.json')));
+  assert.equal(Object.hasOwn(bundle, 'amm'), false);
+  assert.deepEqual(bundle.registry, JSON.parse(readFileSync(resolve(
+   import.meta.dirname, '../reviewed/mainnet-beta-amm-20261027-v2/registry.json',
+  ))));
+  assert.equal(source.bundleSha256, createHash('sha256').update(bytes).digest('hex'));
+ } finally {
+  rmSync(temp, {recursive: true, force: true});
+ }
+});
