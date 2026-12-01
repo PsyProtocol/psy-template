@@ -1,0 +1,13 @@
+# Staging AMM 496 recovery
+
+The existing AMM (496) and vault (1774672) use QA assets 56 and 57 and the frozen audit SDK build. The producer-order scanner now allows explicitly enrolled recovery from an expired plan. The regression covers missing enrollment, missing cancellation, and an eligible recovery without reselection.
+
+| Confirmed operation | Checkpoint | Content hash |
+| --- | ---: | --- |
+| First recovery gas grant | 281499 | `a36c5ac5b6f1f5c764a8769d0547ca03c2162179aeee3a0cf34b4e9f6b1cc66f` |
+| Cancel and enroll 1136000 | 281589 | `02e49019b1b5417544a81092c9a3a34d627f3353da046a83d918ff082ac4c2c3` |
+| Vault gas claim | 281614 | `9ca3732fffda1dcced682cbc75f504881996386598b4979d20d10fb7c9ce38e0` |
+| Funding refund to 1136000 | 281649 | `e8d13ba407da79f5988f103ac14d29f3bb1ba61a8d223821ee302538efac1511` |
+| Ordinary wallet claim by 1136000 | 281678 | `e63fa55fcdf9ccf0375300fad95d3edec4227c19721e259d14f689520a4f46ca` |
+
+The ordinary wallet claim received five of each QA asset from the refund and one base unit of each QA asset from the earlier activation return. It claimed 1.0001 PSY and paid 1.000008 PSY in network fees. Both vault broadcasts initially required exact-identity reconciliation. The second refund and fresh two-order seeded settlement were still pending at this observation.
