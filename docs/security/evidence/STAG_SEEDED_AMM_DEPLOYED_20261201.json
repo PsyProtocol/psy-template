@@ -1,0 +1,55 @@
+{
+  "deployment": {
+    "tx_id": "2a9e638c-a914-4af5-8c8c-293b1e24575d",
+    "content_hash": "1438ff65755f41d276730230b2dbccecaabde7c00d456e27828770a56c43150c",
+    "tx_type": "DeployContract",
+    "status": "included",
+    "role_type": "Coordinator",
+    "role_id": 0,
+    "pending_checkpoint_id": null,
+    "included_checkpoint_id": 279290,
+    "result": {
+      "contract_id": 496
+    },
+    "received_at": "2026-12-01T02:46:03Z",
+    "included_at": "2026-12-01T02:46:03Z",
+    "latency_ms": 0,
+    "owner_user_id": 1975680,
+    "created_at": "2026-12-01T02:46:03+00:00",
+    "kind": "deploy_contract"
+  },
+  "upload": "http=200 uploaded=353236312 downloaded=100 time=165.818161",
+  "intent": {
+    "checkpoint": 273668,
+    "nextContractId": 481,
+    "owner": 1975680,
+    "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+    "requestSha256": "29c5e91d2623712699f641c83dba7f302b597adb85361bec1084fbb58ca4f9e4",
+    "wireSha256": "a00fc3ba6f5d8b8a93808b6b5edbb54161279f19fd728e9f4e0cf7ec3053033b",
+    "wireBytes": 353236312,
+    "autoRetry": false,
+    "checkedAtCheckpoint": 279267,
+    "authorizedResends": 1
+  },
+  "selectedContract": 496,
+  "vaultUserId": 1774672,
+  "vaultIdentity": {
+    "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+    "fingerprint": "3b707ae6752af4cf95d054063edac0d344aac88c4d1f068581101fcafe546dad",
+    "orderingModel": "previous-checkpoint-seeded-v1",
+    "producerInfluence": true,
+    "profile": "compact-v1",
+    "publicKeyHash": "45890b728923f85a8e18a97944550a09b951630daaeea69edfac5d07480c9a54",
+    "publicKeyParam": "a92d5f86c90af2dd925d97251b4c356266e35dd07b7de574ca89fd8057462b49",
+    "qualifiedRandomness": false,
+    "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+    "sdkProfile": "sdk-audit-20261102-v1"
+  },
+  "registrationAcknowledgement": {
+    "included": false,
+    "publicKeyHash": "45890b728923f85a8e18a97944550a09b951630daaeea69edfac5d07480c9a54",
+    "receipt": "ok",
+    "submitted": true
+  },
+  "fundingAndTradingStarted": false
+}
