@@ -1,0 +1,106 @@
+{
+  "startedAt": "2026-12-02T16:55:16.526Z",
+  "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "expectedChainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "scope": "Bounded read-only RPC measurements. Merkle path shapes and advertised roots are compared; this probe does not verify hashes, consensus finality or an UPS. No plans, proofs, signatures or broadcasts.",
+  "heads": [
+    {
+      "host": "realm0-stg.psy-protocol.xyz",
+      "checkpoint": 293718
+    },
+    {
+      "host": "realm1-stg.psy-protocol.xyz",
+      "checkpoint": 293718
+    },
+    {
+      "host": "coordinator-stg.psy-protocol.xyz",
+      "checkpoint": 293718
+    }
+  ],
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "chainInstance": "matches reviewed root",
+  "registrations": [
+    {
+      "userId": 570752,
+      "publicKeyHash": "be05afbe0bf56933c16cb275d26f1ed27e36f48770c1f1b9b70a2a12dff1c14c",
+      "registeredUserIds": [
+        570752
+      ]
+    },
+    {
+      "userId": 1136000,
+      "publicKeyHash": "56e64c663f35299837cd8d8df7fc14241159cae2d998403c145c7edbc3fb6114",
+      "registeredUserIds": [
+        1136000
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "contractId": 0,
+      "observedCodeRoot": "30f06e6c5c897af41c08f0f86677c66096e533ce490c9817b5ddf7b5812a3ea6",
+      "observedLayoutRoot": "cd6931e5422fb07be012e3d0642bbffd0880bf499ecc87bcb822276d7426771c",
+      "observedFunctionRoot": "03c697aa1180e94b046ffcbf0272cd12ce0fee948b216afceb8e1ef524cdcd7e",
+      "matches": true
+    },
+    {
+      "contractId": 56,
+      "observedCodeRoot": "f6bc6926cdceb256c892635174a5d8c1fa7a4b0cfcfc88b14ce254d19ef971e4",
+      "observedLayoutRoot": "62224d708fde9cd6df9a304c2fc5eab0a376a30c13766a39407fcd8587a56724",
+      "observedFunctionRoot": "619799a83578b62b2a59d7674cf62fa492634ff9a9c8ba92e5775ff5afedd0ad",
+      "matches": true
+    },
+    {
+      "contractId": 57,
+      "observedCodeRoot": "6d13533747ba54a1d97044c020062b897fcba38c8ca1f95e1d2403cfd0f3e600",
+      "observedLayoutRoot": "62224d708fde9cd6df9a304c2fc5eab0a376a30c13766a39407fcd8587a56724",
+      "observedFunctionRoot": "911b7e24d37950b26b8f3720c8ac158c1c58ab692f9ee861bc034e223894910d",
+      "matches": true
+    },
+    {
+      "contractId": 58,
+      "observedCodeRoot": "b7493cacdb148ec8edb39495444024213142388f2b3a0fff0618650d1903724c",
+      "observedLayoutRoot": "a9008194809103c26715a39b20d2df6fc470d5ef74ae511dcd5a2fe69bb7cf79",
+      "observedFunctionRoot": "76210775ff71d265feb9a2b5e10a198ab09e9677961767eeff28d1c508b43b0a",
+      "matches": true
+    }
+  ],
+  "accountPaths": [
+    {
+      "checkpoint": 293718,
+      "userId": 570752,
+      "matchedAccount": true,
+      "nonce": 7,
+      "realmSiblings": 32,
+      "coordinatorSiblings": 12,
+      "advertisedPathRootsAgree": true
+    },
+    {
+      "checkpoint": 293718,
+      "userId": 1136000,
+      "matchedAccount": true,
+      "nonce": 13,
+      "realmSiblings": 32,
+      "coordinatorSiblings": 12,
+      "advertisedPathRootsAgree": true
+    }
+  ],
+  "orderSnapshot": {
+    "checkpoint": 293718,
+    "order": {
+      "kind": "1",
+      "pool": "570752",
+      "side": "0",
+      "deadline": "288722",
+      "nonce": "3",
+      "cancelled": "0"
+    },
+    "consumed": "3",
+    "reserves": [
+      "21000000000000000000",
+      "19050340524836881460"
+    ],
+    "assurance": "rpc-observed"
+  },
+  "finishedAt": "2026-12-02T16:55:27.918Z"
+}

@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 import { createReadinessReader } from "./readiness.mjs";
 import { boundedPublicFetch } from "./boundedFetch.mjs";
 import { publicState } from "../publicState.mjs";
-import { currentCheckpointWindow } from "../checkpointHeads.mjs";
+import { fullCoreDependency, requireCoreDependencyPolicy } from "../coreDependencyPolicy.mjs";
+import { currentCheckpointWindow, requireCheckpointOneRoot } from "../checkpointHeads.mjs";
 import { receiptReader } from "../chainReceipts.mjs";
 import { captureInputs } from "../submissionGuard.mjs";
 import { validateU124TokenAbi } from "../u124Abi.mjs";
@@ -144,8 +145,14 @@ export async function loadGateway(file) {
     );
     const selected = m.admissionMode === "explicit-selected-orders-v1";
     assert.equal(policy.execution_scope === "explicit-selected-orders-v1", selected, "Reviewed AMM admission mode differs from policy");
-    if (selected) assert.ok(!abi.contract.methods.some(method => method.name === "request_admission"), "Selected-order AMM must not expose queue admission");
-    markets.set(m.marketId, { abi, config, selected });
+    let boundLeaves;
+    if (selected) {
+      assert.ok(!abi.contract.methods.some(method => method.name === "request_admission"), "Selected-order AMM must not expose queue admission");
+      assert.match(registry.network.chainRootAt1 ?? "", hashPattern);
+      assert.equal(policy.chain_root_at1, registry.network.chainRootAt1, "Selected-order policy chain differs from registry");
+      boundLeaves = new Map(requireCoreDependencyPolicy(policy).map(leaf => [leaf.contractId, leaf]));
+    }
+    markets.set(m.marketId, { abi, config, selected, boundLeaves });
   }
   const positions = c.positions
     ? await loadPositions(c.positions, c.rpcConfig)
@@ -250,6 +257,11 @@ export async function createGatewayAdapter(
       writeBoundary: WRITE_BOUNDARY,
     };
   };
+  async function checkChainInstance(state) {
+    const expected = registry.network.chainRootAt1;
+    if (expected === undefined) return; // Historical registries predate chain-instance pins.
+    await requireCheckpointOneRoot(state, expected);
+  }
   async function observe({ marketId, userId }) {
     exactFields(arguments[0], ["marketId", "userId"]);
     id(userId);
@@ -260,9 +272,15 @@ export async function createGatewayAdapter(
     assert.equal(s.networkName, registry.network.name);
     assert.equal(BigInt(s.network.magic), BigInt(registry.network.magic));
     assert.equal(s.network.users_per_realm, registry.network.usersPerRealm);
+    await checkChainInstance(s);
+    const { abi, selected, boundLeaves } = markets.get(marketId);
     await Promise.all(
       m.dependencies.map(async (expected) => {
-        const l = await s.contractLeaf(expected.contract.contractId);
+        const id = expected.contract.contractId;
+        const l = await s.contractLeaf(id);
+        if (selected) {
+          assert.deepEqual(fullCoreDependency(id, l), boundLeaves.get(id), "Live contract leaf differs from the reviewed SD-key policy");
+        }
         assert.deepEqual(
           {
             contract: {
@@ -285,8 +303,7 @@ export async function createGatewayAdapter(
       [m.vaultId],
       "Vault key registration changed",
     );
-    const { abi, selected } = markets.get(marketId),
-      map = new Map(abi.contract.state.map((f) => [f.name, f]));
+    const map = new Map(abi.contract.state.map((f) => [f.name, f]));
     const field = (u, name, i = 0) => {
       const f = map.get(name);
       assert.ok(f, "Missing reviewed field " + name);
@@ -437,7 +454,7 @@ export async function createGatewayAdapter(
         ),
       )
     ).flat();
-    await current();
+    await Promise.all([current(), checkChainInstance(s)]);
     const snapshot = {
       schema: 2,
       registryHash: c.registrySha256,
@@ -505,6 +522,8 @@ export async function createGatewayAdapter(
     await current();
     finder ??= await readReceipts(c.rpcConfig, {
       maxPages: 20,
+      expectedNetwork: registry.network.name,
+      expectedChainRootAt1: registry.network.chainRootAt1,
       fetchImpl: boundedPublicFetch,
     });
     return {

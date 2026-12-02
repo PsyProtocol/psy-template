@@ -1,0 +1,35 @@
+{
+  "observedAt": "2026-12-02T17:01:24.660Z",
+  "scope": "Loopback HTTP production gateway and client reading configured staging RPC. Independently recomputed unsigned plan. No sign, broadcast, or funding.",
+  "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "marketId": 58,
+  "vaultId": 570752,
+  "userId": 1136000,
+  "recordId": "64caf198fc3b97876695ae6d4169cfe2488e19fe8141a7ecebca0b22fc69ffd7",
+  "startCheckpoint": 293751,
+  "validUntilCheckpoint": 293767,
+  "orderNonce": "3",
+  "nextWalletNonce": "14",
+  "feeCapBaseUnits": "2000000000",
+  "calls": [
+    {
+      "contract_id": "58",
+      "method_name": "close_swap_0",
+      "inputs": []
+    }
+  ],
+  "activeOrderKind": "1",
+  "consumed": "3",
+  "qaAssets": [
+    {
+      "contractId": 56,
+      "administrationRenounced": true
+    },
+    {
+      "contractId": 57,
+      "administrationRenounced": true
+    }
+  ],
+  "financialBroadcasts": 0
+}

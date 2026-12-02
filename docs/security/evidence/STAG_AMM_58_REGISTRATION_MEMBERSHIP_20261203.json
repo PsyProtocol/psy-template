@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "checkpoint": 293718,
+  "expectedChainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "verifier": "amm/u124/vm-tests/src/bin/verify_registration_checkpoint.rs",
+  "verifierSha256": "398e8894f8268148266e8225dc00dc31a0bcb3b1af61adcedfdcf36dfa0e2326",
+  "startedAt": "2026-12-02T16:58:10.334758+00:00",
+  "registrations": [],
+  "scope": "Checkpoint and registration Merkle paths against a root returned by the configured coordinator. No independent consensus finality or financial operation.",
+  "readErrors": {
+    "chain_anchor_leaf": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "chain_anchor_proof": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "checkpoint_proof": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "checkpoint_leaf": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "state_roots": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "root": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "anchor_0": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "anchor_1": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "570752": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>",
+    "1136000": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1007)>"
+  },
+  "finishedAt": "2026-12-02T16:58:11.009816+00:00"
+}

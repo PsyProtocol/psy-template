@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "checkpoint": 293718,
+  "expectedChainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "verifier": "amm/u124/vm-tests/src/bin/verify_registration_checkpoint.rs",
+  "verifierSha256": "398e8894f8268148266e8225dc00dc31a0bcb3b1af61adcedfdcf36dfa0e2326",
+  "startedAt": "2026-12-02T16:58:36.098380+00:00",
+  "registrations": [
+    {
+      "boundary": "Merkle membership relative to an explicitly supplied RPC checkpoint-tree root; not consensus/runtime attestation, user-state initialization, full UPS or browser acceptance",
+      "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+      "checkpoint": 293718,
+      "checkpointMembershipVerified": true,
+      "checkpointTreeRoot": "c223b17273a203c0d2d8fa8d65cb4d0a4ec224722a39cde342a5e5337d382fd6",
+      "financialAuthorization": false,
+      "financialOperations": 0,
+      "firstUpsVerified": false,
+      "publicKeyHash": "be05afbe0bf56933c16cb275d26f1ed27e36f48770c1f1b9b70a2a12dff1c14c",
+      "registrationIndex": 13730,
+      "registrationTreeVerified": true,
+      "schema": 1,
+      "userId": 570752
+    },
+    {
+      "boundary": "Merkle membership relative to an explicitly supplied RPC checkpoint-tree root; not consensus/runtime attestation, user-state initialization, full UPS or browser acceptance",
+      "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+      "checkpoint": 293718,
+      "checkpointMembershipVerified": true,
+      "checkpointTreeRoot": "c223b17273a203c0d2d8fa8d65cb4d0a4ec224722a39cde342a5e5337d382fd6",
+      "financialAuthorization": false,
+      "financialOperations": 0,
+      "firstUpsVerified": false,
+      "publicKeyHash": "56e64c663f35299837cd8d8df7fc14241159cae2d998403c145c7edbc3fb6114",
+      "registrationIndex": 13649,
+      "registrationTreeVerified": true,
+      "schema": 1,
+      "userId": 1136000
+    }
+  ],
+  "scope": "Checkpoint and registration Merkle paths against a root returned by the configured coordinator. No independent consensus finality or financial operation.",
+  "realmChainIdentitiesMatch": true,
+  "finishedAt": "2026-12-02T16:58:37.297200+00:00"
+}

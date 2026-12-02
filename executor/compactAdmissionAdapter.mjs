@@ -13,7 +13,7 @@ import{withBulkAdmission}from'../batching/admission/bulk.mjs';
 import{preSessionTransportFailure,preSessionMissingCheckpointProof}from'./preSessionRetry.mjs';
 import{ReadUnavailable}from'./readRetry.mjs';
 import {publicState} from './publicState.mjs';
-import {currentCheckpointWindow} from './checkpointHeads.mjs';
+import {currentCheckpointWindow,requireCheckpointOneRoot} from './checkpointHeads.mjs';
 import {readTogether} from './readConcurrency.mjs';
 import {receiptReader} from './chainReceipts.mjs';
 import {sealDriver} from './sealedDriver.mjs';
@@ -60,7 +60,8 @@ export async function createCompactAdmissionAdapter(o,{readState=publicState,rea
  const identity={version:1,network:o.network,marketId:o.contractId,vaultId:o.vaultId,fingerprint:o.fingerprint,publicKeyHash:o.publicKeyHash,contracts:dependencies.map(b=>b.contract)};
  const pin=join(o.runtimeDirectory,'bindings',o.network,String(o.vaultId),o.fingerprint+'-compact.json');await publish(pin,{identity,dependencies,testnetProfile:o.testnetProfile});
  const bindingCurrent=async()=>{await inputsCurrent();const s=await readState(o.rpcConfig);assert.equal(s.networkName,o.network);assert.equal(BigInt(s.network.magic),BigInt(files.config.networkMagic));
-  if(core){const anchor=await s.rpc(s.coordinator,'psy_get_checkpoint_leaf_data',{checkpoint_id:1});assert.equal(anchor.global_chain_root,o.chainRootAt1,'AMM chain instance changed');}
+  if(core && o.kind==='amm') await requireCheckpointOneRoot(s,o.chainRootAt1);
+  else if(core){const anchor=await s.rpc(s.coordinator,'psy_get_checkpoint_leaf_data',{checkpoint_id:1});assert.equal(anchor.global_chain_root,o.chainRootAt1,'AMM chain instance changed');}
   const [leaves,registered]=await readTogether([readTogether(dependencies.map(b=>s.contractLeaf(b.contract.contractId))),s.userIds(o.publicKeyHash)]);
   if(files.policy.key_profile===CORE_DEPENDENCY_KEY_PROFILE){const pinned=requireCoreDependencyPolicy(files.policy),actual=dependencies.map((b,i)=>fullCoreDependency(b.contract.contractId,leaves[i])).sort((a,b)=>a.contractId-b.contractId);assert.deepEqual(actual,pinned,'current full dependency leaf changed');}
   for(const [i,b]of dependencies.entries()){const l=leaves[i];assert.deepEqual({contract:{contractId:b.contract.contractId,codeRoot:l.code_root,layoutRoot:l.state_layout_root,stateTreeHeight:l.state_tree_height},functionTreeRoot:l.function_tree_root,layoutFieldCount:l.state_layout_field_count,layoutSlotCount:l.state_layout_slot_count},b,'live compact dependency changed');}
@@ -73,7 +74,8 @@ export async function createCompactAdmissionAdapter(o,{readState=publicState,rea
  // live dependency/registry checks still run on EVERY factory construction.
  await processCompactIdentity({driverSha256:driver.sha256,policySha256:sha256(await readFile(o.policy)),rpcConfigSha256:sha256(await readFile(o.rpcConfig)),identity,dependencies,...(core||producer&&o.testnetProfile==='sdk-audit-20261102-v1'?{sdkProfile:o.testnetProfile}:{})},async()=>{const value=driverRecords((await runDriver(driver.file,['identity',o.policy],{env,timeout:120000,maxBuffer:2000000})).stdout).find(r=>r.profile==='compact-v1');if(files.policy.key_profile===CORE_DEPENDENCY_KEY_PROFILE)assertCoreDependencyEvidence(value);return value;});
  await inputsCurrent();await driver.check();
- const reader=await readReceipts(o.rpcConfig,{maxPages:o.receiptMaxPages??20});
+ const reader=await readReceipts(o.rpcConfig,{maxPages:o.receiptMaxPages??20,
+  ...(core && o.kind==='amm' ? {expectedNetwork:o.network, expectedChainRootAt1:o.chainRootAt1} : {})});
  const root=task=>join(o.runtimeDirectory,'compact',o.network,String(o.vaultId),sha256(task.submission+'\n'+task.validUntilCheckpoint));
  const paths=task=>({calls:join(root(task),'calls.json'),guard:join(root(task),'guard.json')});
  const safePath=(task,prefix,p)=>{assert.ok(typeof p==='string'&&p.startsWith(join(root(task),prefix)+'-')&&/^[0-9a-f-]{36}$/.test(p.slice((join(root(task),prefix)+'-').length)),'compact attempt path binding');return p;};

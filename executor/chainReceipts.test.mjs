@@ -9,7 +9,7 @@ const userId=123,leaf='f'.repeat(64);
 const event=checkpoint=>({tx_type:'user_endcap',owner_user_id:userId,included_checkpoint_id:checkpoint,content_hash:checkpoint.toString(16).padStart(64,'0')});
 async function fixture(fn){
  const directory=await mkdtemp(join(tmpdir(),'psy-receipts-')),config=join(directory,'rpc.json');
- await writeFile(config,JSON.stringify({defaultNetwork:'test',networks:{test:{api_services_url:['https://services.test'],users_per_realm:1000,realm_configs:[{id:0,rpc_url:['https://realm.test']}]}}}));
+ await writeFile(config,JSON.stringify({defaultNetwork:'test',networks:{test:{api_services_url:['https://services.test'],users_per_realm:1000,realm_configs:[{id:0,rpc_url:['https://realm.test']}],coordinator_configs:[{id:0,rpc_url:['https://coordinator.test']}]}}}));
  try{await fn(config);}finally{await rm(directory,{recursive:true,force:true});}
 }
 const response=data=>({ok:true,json:async()=>data});
@@ -47,6 +47,74 @@ function fetcher({pages,target=101,receiptPatch={}}){
   return response({success:true,data:{status:'included',owner_user_id:userId,included_checkpoint_id:target,content_hash:event(target).content_hash,...receiptPatch}});
  }};
 }
+const chain='a'.repeat(64),otherChain='b'.repeat(64);
+function pinnedFetcher({anchor=()=>({jsonrpc:'2.0',id:1,result:{global_chain_root:chain}}),historicalPatch={},...options}={}){
+ const io=fetcher({pages:()=>({items:[event(101)],has_next:false}),...options}),chainReads=[];
+ let allReads=0;
+ return {...io,chainReads,get allReads(){return allReads;},fetchImpl:async(url,request)=>{
+  allReads++;
+  assert.equal(request.redirect,'error','a pinned chain does not follow transport redirects');
+  if(request.method==='POST'){
+   const q=JSON.parse(request.body);
+   if(q.method==='psy_get_checkpoint_leaf_data'){
+    assert.deepEqual(q,{jsonrpc:'2.0',id:1,method:'psy_get_checkpoint_leaf_data',params:{checkpoint_id:1}});
+    chainReads.push(url);return response(anchor(url,chainReads.length));
+   }
+   const r=await io.fetchImpl(url,request);return response({jsonrpc:'2.0',id:1,...await r.json(),...historicalPatch});
+  }
+  return io.fetchImpl(url,request);
+ }};
+}
+test('pinned chain verifies coordinator and user realm before and after exact reconciliation with four bounded identity reads',()=>fixture(async config=>{
+ const io=pinnedFetcher();
+ const result=await(await receiptReader(config,{...io,expectedNetwork:'test',expectedChainRootAt1:chain}))({userId,endUserLeafHash:leaf,minCheckpoint:101});
+ assert.equal(result.status,'included');assert.equal(result.endUserLeafHash,leaf);assert.equal(result.contentHash,event(101).content_hash);
+ assert.deepEqual(io.chainReads,['https://coordinator.test','https://realm.test','https://coordinator.test','https://realm.test']);
+ assert.equal(result.receipt.data.owner_user_id,userId);assert.equal(result.receipt.data.included_checkpoint_id,101);
+}));
+test('wrong coordinator or realm chain leaves the original unresolved without querying history',()=>fixture(async config=>{
+ for(const wrong of ['https://coordinator.test','https://realm.test']){
+  const io=pinnedFetcher({anchor:url=>({jsonrpc:'2.0',id:1,result:{global_chain_root:url===wrong?otherChain:chain}})});
+  const result=await(await receiptReader(config,{...io,expectedChainRootAt1:chain}))({userId,endUserLeafHash:leaf,minCheckpoint:101});
+  assert.equal(result.status,'unresolved');assert.equal(result.reason,'receipt-chain-instance-mismatch');assert.equal(result.userId,userId);assert.equal(result.endUserLeafHash,leaf);
+  assert.deepEqual(io.offsets,[]);assert.deepEqual(io.reads,[]);assert.equal(io.allReads,wrong==='https://coordinator.test'?1:2);
+ }
+}));
+test('chain changes during receipt lookup cannot turn the original into an included result',()=>fixture(async config=>{
+ const io=pinnedFetcher({anchor:(_url,n)=>({jsonrpc:'2.0',id:1,result:{global_chain_root:n>2?otherChain:chain}})});
+ const result=await(await receiptReader(config,{...io,expectedChainRootAt1:chain}))({userId,endUserLeafHash:leaf,minCheckpoint:101});
+ assert.equal(result.status,'unresolved');assert.equal(result.reason,'receipt-chain-instance-mismatch');assert.equal(result.endUserLeafHash,leaf);
+ assert.equal(io.chainReads.length,3);assert.deepEqual(io.offsets,[0]);assert.deepEqual(io.reads,[101]);
+}));
+test('pinned chain observations are refreshed on every exact poll rather than cached after success',()=>fixture(async config=>{
+ let current=chain;
+ const io=pinnedFetcher({anchor:()=>({jsonrpc:'2.0',id:1,result:{global_chain_root:current}})}),read=await receiptReader(config,{...io,expectedChainRootAt1:chain});
+ assert.equal((await read({userId,endUserLeafHash:leaf})).status,'included');
+ current=otherChain;
+ const next=await read({userId,endUserLeafHash:leaf});
+ assert.equal(next.status,'unresolved');assert.equal(next.endUserLeafHash,leaf);assert.equal(io.chainReads.length,5);assert.deepEqual(io.offsets,[0]);
+}));
+test('malformed chain RPC envelopes or noncanonical hashes remain unresolved without inspecting receipt candidates',()=>fixture(async config=>{
+ for(const anchor of [{jsonrpc:'2.0',id:2,result:{global_chain_root:chain}},{jsonrpc:'1.0',id:1,result:{global_chain_root:chain}},
+  {jsonrpc:'2.0',id:1,error:null,result:{global_chain_root:chain}}, {jsonrpc:'2.0',id:1,result:{global_chain_root:123}},
+  {jsonrpc:'2.0',id:1,result:{global_chain_root:'bad'}},{jsonrpc:'2.0',id:1,result:{global_chain_root:chain.toUpperCase()}}]){
+  const io=pinnedFetcher({anchor:()=>anchor});
+  const result=await(await receiptReader(config,{...io,expectedChainRootAt1:chain}))({userId,endUserLeafHash:leaf});
+  assert.equal(result.status,'unresolved');assert.equal(result.reason,'receipt-chain-identity-unavailable');assert.equal(result.endUserLeafHash,leaf);assert.equal(io.allReads,1);assert.deepEqual(io.offsets,[]);
+ }
+}));
+test('pinned history rejects a substituted RPC envelope even when its leaf and services receipt match',()=>fixture(async config=>{
+ const io=pinnedFetcher({historicalPatch:{id:2}});
+ const result=await(await receiptReader(config,{...io,expectedChainRootAt1:chain}))({userId,endUserLeafHash:leaf,minCheckpoint:101});
+ assert.equal(result.status,'unresolved');assert.equal(result.endUserLeafHash,leaf);assert.deepEqual(io.chainReads,['https://coordinator.test','https://realm.test']);
+ assert.match(result.errors[0],/historical state/);
+}));
+test('invalid pinned chain identity rejects before reads and a missing original still makes no request',()=>fixture(async config=>{
+ const fetchImpl=async()=>assert.fail('invalid or absent original must not issue a request');
+ for(const root of ['',null,chain.toUpperCase(),123,'a'.repeat(63),'0'.repeat(64)])await assert.rejects(receiptReader(config,{fetchImpl,expectedChainRootAt1:root}),/expected receipt chain root/);
+ const read=await receiptReader(config,{fetchImpl,expectedChainRootAt1:chain});
+ assert.equal((await read({userId})).status,'unresolved');
+}));
 test('receipt older than the latest 100 events is recovered with exact historical leaf and receipt',()=>fixture(async config=>{
  const io=fetcher({pages:offset=>offset===0?{items:Array.from({length:100},(_,i)=>event(i+1)),has_next:true}:{items:[event(101)],has_next:false}});
  const read=await receiptReader(config,io),result=await read({userId,endUserLeafHash:leaf});

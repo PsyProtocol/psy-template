@@ -1,18 +1,26 @@
 import {readFile} from 'node:fs/promises';
+import {rpcEnvelope} from '../market-client/rpcWire.mjs';
 import {reconcileSubmission} from '../bondingcurve/receiptCheck.mjs';
 import {retryRead,ReadUnavailable} from './readRetry.mjs';
 import {withReadSlot} from './readConcurrency.mjs';
 // A submission returns an end-user leaf, not a services transaction hash.
 // Confirm both the historical leaf and the indexed content-hash receipt.
-export async function receiptReader(rpcConfig,{fetchImpl=fetch,maxPages=20,historyConcurrency=4,observeRead,expectedNetwork}={}) {
+export async function receiptReader(rpcConfig,{fetchImpl=fetch,maxPages=20,historyConcurrency=4,observeRead,expectedNetwork,expectedChainRootAt1}={}) {
  if(!Number.isSafeInteger(maxPages)||maxPages<1||maxPages>100)throw Error('receipt maxPages must be 1..100');
  if(![1,4].includes(historyConcurrency))throw Error('reviewed receipt history concurrency is 1 or 4');
  if(observeRead!==undefined&&typeof observeRead!=='function')throw Error('invalid receipt observer');
  const c=JSON.parse(await readFile(rpcConfig,'utf8'));
  if(expectedNetwork!==undefined && (typeof expectedNetwork!=='string'||!expectedNetwork||c.defaultNetwork!==expectedNetwork))throw Error('receipt configuration selected an unexpected network');
+ if(expectedChainRootAt1!==undefined && (typeof expectedChainRootAt1!=='string'||!(/^[0-9a-f]{64}$/).test(expectedChainRootAt1)||expectedChainRootAt1==='0'.repeat(64)))throw Error('invalid expected receipt chain root');
  const network=c.networks[c.defaultNetwork];
  if(!network?.api_services_url?.[0])throw Error('services URL missing');
- const get=(url,body)=>retryRead(async()=>withReadSlot(async()=>{const start=performance.now();let failed=true;try{const r=await fetchImpl(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}:{signal:AbortSignal.timeout(15000)});if(!r.ok){const error=Error(`HTTP ${r.status}`);error.status=r.status;throw error;}const v=await r.json();if(v.error)throw Error(JSON.stringify(v.error));failed=false;return v;}finally{if(observeRead)await observeRead({at:new Date().toISOString(),method:body?.method??(url.includes('/get/user/transactions')?'services-list':'services-receipt'),milliseconds:performance.now()-start,failed});}}));
+ const coordinator=expectedChainRootAt1===undefined?undefined:network.coordinator_configs?.[0]?.rpc_url?.[0];
+ if(expectedChainRootAt1!==undefined && (typeof coordinator!=='string'||!coordinator))throw Error('receipt chain coordinator missing');
+ const get=(url,body)=>retryRead(async()=>withReadSlot(async()=>{const start=performance.now();let failed=true;try{const redirect=expectedChainRootAt1===undefined?{}:{redirect:'error'};const r=await fetchImpl(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000),...redirect}:{signal:AbortSignal.timeout(15000),...redirect});if(!r.ok){const error=Error(`HTTP ${r.status}`);error.status=r.status;throw error;}const v=await r.json();if(v.error)throw Error(JSON.stringify(v.error));failed=false;return v;}finally{if(observeRead)await observeRead({at:new Date().toISOString(),method:body?.method??(url.includes('/get/user/transactions')?'services-list':'services-receipt'),milliseconds:performance.now()-start,failed});}}));
+ const checkedRpc=async(url,method,params)=>{
+  const value=rpcEnvelope(await get(url,{jsonrpc:'2.0',id:1,method,params}));
+  return value.result;
+ };
  const readExact=async({userId,endUserLeafHash,minCheckpoint=0})=>{
   if(!endUserLeafHash)return {status:'unresolved',reason:'no deterministic leaf recorded; operator reconciliation required'};
   if(!Number.isSafeInteger(userId)||userId<1||userId>=16777216||!(/^[0-9a-f]{64}$/i).test(endUserLeafHash))throw Error('invalid receipt identity');
@@ -20,6 +28,31 @@ export async function receiptReader(rpcConfig,{fetchImpl=fetch,maxPages=20,histo
   const services=network.api_services_url[0].replace(/\/$/,'');
   const realm=network.realm_configs.find(x=>x.id===Math.floor(userId/network.users_per_realm));
   if(!realm?.rpc_url?.[0])throw Error('user realm missing');
+  const historicalLeaf=async checkpoint=>{
+   const params={checkpoint_id:checkpoint,user_id:userId};
+   if(expectedChainRootAt1===undefined)return (await get(realm.rpc_url[0],{jsonrpc:'2.0',id:1,method:'psy_get_user_tree_leaf_hash',params})).result;
+   const hash=await checkedRpc(realm.rpc_url[0],'psy_get_user_tree_leaf_hash',params);
+   if(typeof hash!=='string'||!(/^[0-9a-f]{64}$/i).test(hash))throw Error('invalid historical receipt leaf hash');
+   return hash;
+  };
+  const checkChain=async()=>{
+   if(expectedChainRootAt1===undefined)return null;
+   // At most two reads per check, before lookup and before accepting inclusion.
+   // Observations are fresh per invocation; no chain identity is cached across
+   // polls or inferred from a network name, matching leaf or indexer receipt.
+   // These RPC identity observations are not an authenticated finality proof.
+   try{
+    for(const url of new Set([coordinator,realm.rpc_url[0]])){
+     const anchor=await checkedRpc(url,'psy_get_checkpoint_leaf_data',{checkpoint_id:1});
+     if(typeof anchor?.global_chain_root!=='string'||!(/^[0-9a-f]{64}$/).test(anchor.global_chain_root))throw Error('invalid receipt chain hash');
+     if(anchor.global_chain_root!==expectedChainRootAt1)return {status:'unresolved',userId,endUserLeafHash,errors:['receipt chain instance differs from reviewed chain'],reason:'receipt-chain-instance-mismatch'};
+    }
+   }catch{
+    return {status:'unresolved',userId,endUserLeafHash,errors:['receipt chain identity read unavailable or invalid'],reason:'receipt-chain-identity-unavailable',readUnavailable:true};
+   }
+   return null;
+  };
+  const chainBefore=await checkChain();if(chainBefore)return chainBefore;
   const seen=new Set(),pages=new Set(),leaves=new Map(),errors=[];
   for(let page=0;page<maxPages;page++){
    const listing=await get(services+'/api/v1/get/user/transactions?user_id='+userId+'&limit=100&offset='+page*100);
@@ -58,7 +91,7 @@ export async function receiptReader(rpcConfig,{fetchImpl=fetch,maxPages=20,histo
    await Promise.all(chunk.filter(e=>e.tx_type==='user_endcap'&&e.owner_user_id===userId&&
     Number.isSafeInteger(e.included_checkpoint_id)&&e.included_checkpoint_id>=1&&/^[0-9a-f]{64}$/i.test(e.content_hash??'')).map(async e=>{
      const cp=e.included_checkpoint_id;
-     if(!leaves.has(cp))leaves.set(cp,get(realm.rpc_url[0],{jsonrpc:'2.0',id:1,method:'psy_get_user_tree_leaf_hash',params:{checkpoint_id:cp,user_id:userId}}).then(x=>({value:x.result}),()=>({unavailable:true})));
+     if(!leaves.has(cp))leaves.set(cp,historicalLeaf(cp).then(value=>({value}),()=>({unavailable:true})));
      await leaves.get(cp);
    }));
    if(receiptFlight)await receiptFlight.promise;
@@ -66,7 +99,11 @@ export async function receiptReader(rpcConfig,{fetchImpl=fetch,maxPages=20,histo
     readUserLeafHash:async(checkpoint,id)=>{
      const read=await leaves.get(checkpoint);if(read?.unavailable)throw Error('historical state unavailable');return read?.value;
     },readReceipt:async hash=>{if(receiptFlight?.hash===hash){const r=await receiptFlight.promise;if(r.unavailable)throw Error('receipt unavailable');return r.value;}return get(services+'/api/v1/transaction/hash/'+hash);}});
-   if(result.status==='included')return result;
+   if(result.status==='included'){
+    const chainAfter=await checkChain();
+    if(chainAfter)return {...chainAfter,errors:[...errors,...(result.errors??[]),...chainAfter.errors]};
+    return result;
+   }
    errors.push(...result.errors);
    }
    if(data.has_next===false||data.items.length<100)return {...result,errors};

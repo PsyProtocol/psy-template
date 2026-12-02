@@ -13,6 +13,20 @@ export async function checkpointHeads(realms,rpc,{onRecovery=()=>{}}={}){
  }
 }
 
+// RPC observations of the pinned chain instance. Full proof verification is separate.
+export async function requireCheckpointOneRoot(state, expected) {
+  if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected) || expected === '0'.repeat(64))
+    throw Error('Invalid reviewed checkpoint-one root');
+  const realms = state.network.realm_configs;
+  if (!Array.isArray(realms) || realms.length === 0 || !state.coordinator)
+    throw Error('Missing checkpoint endpoint configuration');
+  const endpoints = new Set([state.coordinator, ...realms.map(realm => realm.rpc_url[0])]);
+  await readTogether([...endpoints].map(async endpoint => {
+    const leaf = await state.rpc(endpoint, 'psy_get_checkpoint_leaf_data', {checkpoint_id: 1});
+    if (leaf?.global_chain_root !== expected) throw Error('Configured RPC chain instance changed');
+  }));
+}
+
 function isCheckpoint(value) {
   return Number.isSafeInteger(value) && value > 0 && value < 2 ** 32;
 }

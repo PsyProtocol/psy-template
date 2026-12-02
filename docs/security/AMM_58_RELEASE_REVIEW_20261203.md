@@ -1,0 +1,32 @@
+# AMM 58 release review, 3 December 2026
+
+The deterministic staging AMM at contract 58 uses vault 570752 and QA assets 56 and 57. A historical swap debited 1 A and credited ordinary wallet 1136000 with 0.949659475163118540 B. The ordinary browser journey for the updated release remains open. [Original receipts and balances](evidence/STAG_AMM_58_E2E_20261202.json)
+
+## Contract and chain identity
+
+A rebuild with the frozen compiler produced the original compiled artifact, including the same bytecode. After allocation, all six release files matched their accepted digests. Release packaging now requires the included deployment receipt and checks the allocated contract, issuer and observation checkpoint. [Build and deployment record](evidence/STAG_AMM_58_REPRODUCIBLE_BUILD_20261203.json)
+
+The gateway now checks the reviewed checkpoint-one root against the coordinator and both configured Realm readers before and after collecting account state. For the selected-order AMM it also validates the complete live dependency leaves against the SD-key policy, including deployer identity. The Executor checks the same chain pin when binding this market. Exact reconciliation checks the coordinator and account Realm before scanning and again before reporting inclusion. A mismatch or unavailable identity keeps the original request unresolved. These RPC checks identify the configured chain. Consensus finality and full UPS verification require their own evidence. [Gateway](../../executor/gateway/adapter.mjs) · [Exact receipt reader](../../executor/chainReceipts.mjs)
+
+At checkpoint 293718 all three heads agreed. Both registered keys passed native Merkle verification against the checkpoint tree root returned by the coordinator. The contracts for native fees, both assets and the AMM matched their reviewed roots. The first membership read failed during TLS verification with the local Python trust store. A second read using system TLS verification succeeded. [Endpoint observations](evidence/STAG_AMM_58_CHAIN_IDENTITY_20261203.json) · [First read](evidence/STAG_AMM_58_REGISTRATION_MEMBERSHIP_20261203.json) · [Verified membership](evidence/STAG_AMM_58_REGISTRATION_MEMBERSHIP_RECHECK_20261203.json)
+
+A loopback instance of the updated public gateway produced an unsigned plan for closing consumed order 3. Its only call was `58.close_swap_0`, with a 2 test PSY fee cap. Its checkpoint window was 293751 through 293767. The browser must obtain a fresh plan for approval. The exact receipt reader independently recovered the original settlement at 284719 and ordinary SDK claim at 284743 with their original content hashes. [Unsigned plan](evidence/STAG_AMM_58_CHAIN_BOUND_PLAN_20261203.json) · [Receipt reconciliation](evidence/STAG_AMM_58_EXACT_RECEIPT_RECHECK_20261203.json)
+
+The manifest-pinned native verifier also reverified the two original full Endcap proofs offline. Recomputing the content hashes from the archived wire requests matched the included receipts. The original settlement manifest bound six calls plus the signature step to the SD-key and session. The claim archive includes the approved FT 57 claim, actor/session membership and credit. This replay did not independently reproduce the ordinary claim's full call-stack transcript. [Exact UPS replay and call evidence](evidence/STAG_AMM_58_SETTLE_CLAIM_REPLAY_20261203.json)
+
+## Ordinary browser wallet
+
+The dedicated profile loaded the reviewed candidate under its existing extension ID. Its transport digest and scoped registry matched the release. Account 1136000 remained available. The dapp issued one site connection request and the extension opened its approval window. At the recorded observation the request had produced zero signatures and broadcasts. After the origin grant the wallet must read the original account history before showing execution controls. [Running extension record](evidence/STAG_AMM_58_BROWSER_EXTENSION_20261203.json)
+
+The acceptance budget covers a maximum of one new swap of 1 QA A, six UPS and 18 test PSY in network fees. It includes closure of order 3, a bounded new sponsorship if required, and an ordinary wallet claim. Each unknown outcome is reconciled under its original identity. Remaining evidence includes the browser-approved close, order, settlement, claim and balance delta from the new journey. [Budget and stop conditions](evidence/STAG_AMM_58_BROWSER_JOURNEY_BUDGET_20261203.json)
+
+## Regressions
+
+The local Node 24.20 run passed the 96 selected Executor, exact receipt, gateway and plan cases with the provisional Executor fixture. The release build and gateway run with the allocated AMM fixture passed 19 cases, some of which overlap. The two fixture directories serve different asset identities. Earlier local invocations selected the wrong fixture or the default runtime without the required Web Crypto global. The final runs used the existing supported runtime and the fixtures named below.
+
+```sh
+CORE_AMM_BUILD=../stag-amm-live-20261116-v1/provisional-core-v1 node --test executor/chainReceipts.test.mjs executor/gateway/*.test.mjs market-client/ammPlan.test.mjs executor/coreAmm.test.mjs
+CORE_AMM_BUILD=../amm58-frozen-compiler-rebuild-yChaYX/release node --test amm/u124/core-build.test.mjs executor/gateway/gateway.test.mjs
+```
+
+The current acceptance scope is deterministic settlement of explicitly selected orders. Production release still requires live browser acceptance and recovery under the candidate. The available sample does not establish a performance distribution or cross-host coordination. [Prior acceptance and limits](AMM_58_RELEASE_REVIEW_20261202.md)

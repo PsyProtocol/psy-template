@@ -156,6 +156,58 @@ test("network, code/layout, key mapping and immutable metadata drift fail before
     await assert.rejects(adapter.snapshot({ marketId: 2485, userId: 12345 }));
   }
 });
+test("pinned AMM rejects a different chain at the same height and a reset during snapshot reads", async (t) => {
+  const f = await fixture(t);
+  const chain = "1".repeat(64), otherChain = "2".repeat(64);
+  f.loaded.registry.network.chainRootAt1 = chain;
+  const state = fakePublicState(f.loaded, f.s);
+  const rpc = state.rpc, contractLeaf = state.contractLeaf;
+  let coordinatorRoots, realmRoots, metadataReads = 0;
+  state.rpc = async (url, method, params, options) => {
+    if (method !== "psy_get_checkpoint_leaf_data") return rpc(url, method, params, options);
+    const roots = url === state.coordinator ? coordinatorRoots : realmRoots;
+    assert.deepEqual(params, { checkpoint_id: 1 });
+    return { global_chain_root: roots.shift() };
+  };
+  state.contractLeaf = async id => {
+    metadataReads++;
+    return contractLeaf(id);
+  };
+  const plans = join(f.dir, "plans");
+  const adapter = await createGatewayAdapter(f.loaded, { readState: async () => state, now: () => NOW, planDirectory: plans });
+  coordinatorRoots = [chain];
+  realmRoots = [otherChain];
+  await assert.rejects(adapter.snapshot({ marketId: 2485, userId: 12345 }), /chain instance/);
+  assert.equal(metadataReads, 0);
+  coordinatorRoots = [chain, otherChain];
+  realmRoots = [chain, chain];
+  await assert.rejects(adapter.plan(swapRequest()), /chain instance/);
+  assert.ok(metadataReads > 0);
+  await assert.rejects(readdir(plans), {code: "ENOENT"});
+  coordinatorRoots = [chain, chain];
+  realmRoots = [chain, chain];
+  assert.equal((await adapter.plan(swapRequest())).plan.kind, "swap");
+});
+
+test("selected-order gateway checks the policy-bound deployer before reading the account", async (t) => {
+  const f = await fixture(t);
+  const market = f.loaded.registry.markets[0], selected = f.loaded.markets.get(market.marketId);
+  const deployer = 101;
+  selected.selected = true;
+  selected.boundLeaves = new Map(market.dependencies.map(d => [d.contract.contractId, {
+    ...d.contract, functionTreeRoot: d.functionTreeRoot, layoutFieldCount: d.layoutFieldCount,
+    layoutSlotCount: d.layoutSlotCount, deployer: d.contract.contractId === 0 ? 0 : deployer,
+  }]));
+  const state = fakePublicState(f.loaded, f.s), contractLeaf = state.contractLeaf;
+  const assetId = market.assets[0].contractId;
+  state.contractLeaf = async id => ({...await contractLeaf(id), deployer: id === assetId ? deployer + 1 : id === 0 ? 0 : deployer});
+  let userLookups = 0;
+  state.userIds = async () => { userLookups++; return [market.vaultId]; };
+  const adapter = await createGatewayAdapter(f.loaded, {readState: async () => state});
+  await assert.rejects(adapter.snapshot({marketId: market.marketId, userId: f.s.userId}), /SD-key policy/);
+  assert.equal(userLookups, 0);
+});
+
 test("local frozen ABI tampering is detected by hashes, including after startup", async (t) => {
   const f = await fixture(t),
     adapter = await createGatewayAdapter(f.loaded);

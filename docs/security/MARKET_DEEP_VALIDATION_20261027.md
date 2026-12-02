@@ -1,5 +1,7 @@
 # Market correctness and reset-chain validation — 27 October 2026
 
+Current AMM 58 evidence is indexed in the [3 December release review](AMM_58_RELEASE_REVIEW_20261203.md).
+
 Latest fresh stag gates (16 November): [allocated AMM 58, QA 56/57 and vault 570752,
 eight dependency-bound/ordinary complete UPS gates, circuit rejection evidence,
 seven confirmed UPSs and the held pending sponsor at stalled checkpoint150066](STAG_CORE_AMM_ACCEPTANCE_20261116.md).

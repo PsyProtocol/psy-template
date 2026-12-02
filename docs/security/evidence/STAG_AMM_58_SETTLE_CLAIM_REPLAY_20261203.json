@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "marketId": 58,
+  "vaultId": 570752,
+  "chain": "staging",
+  "recordedAt": "2026-12-02T17:09:07.733245+00:00",
+  "binarySha256": "170aae731708b80f582fe08c035f9884912dd8e410fce9cab2cdbf2523037e84",
+  "verifierSource": "amm/u124/vm-tests/src/bin/verify_saved_ups.rs",
+  "verifierSourceSha256": "64195b109b22fcbb7b5495a734d5cc298d40d711ff60dfcf0c717844e8d90587",
+  "nativeVerifierFingerprint": "043e026dc674c310d8a9c529268a02619cab6f3779a74396a330c5ff0d0a5893",
+  "contentHashAlgorithm": "Frozen compute_user_end_cap_content_hash (Poseidon Goldilocks, height 32), digest bytes in receipt hex order. Plonky2 736572e9dd3ca93566471cf5a2a1cb67a13fe01d.",
+  "scope": "Offline verification of two preserved deterministic requests and original receipt identities. The verifier authenticates Endcap public inputs and fees. Archived stack/session reports are separate evidence; no new stack transcript, chain finality, browser-wallet execution or random settlement was verified. No new proofs or broadcasts.",
+  "operations": {
+    "settle": {
+      "broadcast": false,
+      "endUserLeafHash": "5da1440cf3960e6a549f6b8c5a9abfd922f32e8437abf82632f8e03647f17931",
+      "fullProofVerifiedAgainstPinnedNodeKeyAndCommon": true,
+      "metadataEndpointsAndFeesVerified": true,
+      "nonce": 7,
+      "publicKeyHash": "be05afbe0bf56933c16cb275d26f1ed27e36f48770c1f1b9b70a2a12dff1c14c",
+      "requestSha256": "7228c156259293386876d691ff6cf393b2c4ecf88c89cd5c72cdb6bbca03cd72",
+      "sourceCheckpoint": 284683,
+      "startUserLeafHash": "136aece1f3768a0158672e2c27a8ded44db16b89099db024c4fd4119be45dbcc",
+      "userId": 570752,
+      "receiptContentHash": "50cfc94ee0ecc739dae0ed68e81cea9dea11f0b84056e2ff4bd47816d56d257b",
+      "receiptCheckpoint": 284719,
+      "contentHashIndependentlyRecomputed": true,
+      "archivedRpcParamsMatchExactRequest": true,
+      "wireSha256": "c52102f8d45d1ad59db30596f6cae3256fd70fff775e585e152630c44dd2b90e",
+      "proofSha256": "70fcb2bd7d20b3c0fd74bc8c528237af1583ab72fcf930984fbd9f9d178e8ada",
+      "feesBaseUnits": "1000012000",
+      "slotsModified": 12,
+      "totalTransactions": 7,
+      "originalStackEvidence": {
+        "archivedPreparedManifestSha256": "01cc0f19bd37f6ba7ea63711c264587829d24086b6a21e5f10375e818ddb49c4",
+        "originalReportSha256": "6c23532db1124204cd8751e6dfe19b3187ed14ebfd50ef054850ddb7a3eb37f0",
+        "reviewedCallsSha256": "7b2793c8e8301b6ad9ee49251650ce9a54ac632153104c64ba06063093e25283",
+        "actualCallsIncludingSignature": 7,
+        "operations": [
+          "58.begin_batch",
+          "58.swap_0",
+          "0.claim",
+          "56.claim",
+          "57.transfer",
+          "58.finish_batch"
+        ],
+        "keyProfile": "selected-dependency-bound-v1",
+        "exactStackAndSessionAtOriginalVerification": true,
+        "originalDependencyOpeningSha256": "3b28a335556ec6ee03fdbaf1d4c183610c611bbc27b1d6233b681ef8d64ad200"
+      }
+    },
+    "claim": {
+      "broadcast": false,
+      "endUserLeafHash": "8b203522bdfe4b0f30691f96a33b29d9aa45ca428d767b770f343a585d699368",
+      "fullProofVerifiedAgainstPinnedNodeKeyAndCommon": true,
+      "metadataEndpointsAndFeesVerified": true,
+      "nonce": 13,
+      "publicKeyHash": "56e64c663f35299837cd8d8df7fc14241159cae2d998403c145c7edbc3fb6114",
+      "requestSha256": "85b7f7d7f58a42618f44ef57f05c1f3139c08c5c88f6585272384228722921a2",
+      "sourceCheckpoint": 284734,
+      "startUserLeafHash": "2d81215e4e12826a4274118b906ea3ed2d99adea9559afed15adc4eb8a087944",
+      "userId": 1136000,
+      "receiptContentHash": "fd9a6f0e2dca7a85839a2b89391cbdce0a5721948e0916e9bce13ff4787daa4f",
+      "receiptCheckpoint": 284743,
+      "contentHashIndependentlyRecomputed": true,
+      "archivedRpcParamsMatchExactRequest": true,
+      "wireSha256": "e6c1a4d323befb7c15df155a56d29d002cb1ee3730526cfd2846d4b793714ff6",
+      "proofSha256": "fe3244bccb0fe1289483ccf5a14a01e8baee03f7270e50c39c383504b03fe11e",
+      "feesBaseUnits": "1000003000",
+      "slotsModified": 3,
+      "totalTransactions": 2,
+      "originalClaimEvidence": {
+        "inputSha256": "e188875846b66b916c1a1327f08ae0cbee3f71c8b1a8c6ce4c1f11f3e17c9373",
+        "originalPreflightSha256": "3dcba20e430c04ae6150dd14a27f0ef9cb64e76c7113d68e95d81233d2161d3f",
+        "ordinaryActorSessionAndFreshMembershipOriginallyVerified": true,
+        "approvedCalls": [
+          {
+            "contract_id": 57,
+            "method_name": "claim",
+            "method_id": 2792756730,
+            "inputs": [
+              570752
+            ]
+          }
+        ],
+        "creditedBBaseUnits": "949659475163118540",
+        "independentCallStackTranscriptReplayed": false
+      }
+    }
+  }
+}

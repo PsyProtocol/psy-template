@@ -1,0 +1,43 @@
+{
+  "scope": "One bounded staging acceptance on the existing deterministic selected-order AMM after verifying the browser account and its original journal. The published plan alone does not authorize a wallet send.",
+  "marketId": 58,
+  "vaultId": 570752,
+  "ordinaryWalletId": 1136000,
+  "qaInputContract": 56,
+  "qaOutputContract": 57,
+  "maximumSwapInputBaseUnits": "1000000000000000000",
+  "deployments": 0,
+  "additionalLiquidity": 0,
+  "goal": [
+    "close consumed order 3",
+    "open one new swap",
+    "fund one fresh batch grant only if required and verified",
+    "commit",
+    "settle",
+    "claim to the ordinary wallet"
+  ],
+  "priorBudget": {
+    "maximumUps": 20,
+    "feeBudgetPsy": "60",
+    "priorUpsConsumed": 12,
+    "priorFeesPsy": "12.000135",
+    "source": "Original deterministic resume journal and the separate payer and ordinary wallet request records. Token administration was separately budgeted."
+  },
+  "runLimit": {
+    "maximumNewUps": 6,
+    "maximumNetworkFeesPsy": "18",
+    "maximumWalletCloseFeePsy": "2",
+    "maximumNewBatchGrantPsy": "2.0002",
+    "wallSecondsFromFirstFinancialOperation": 3600,
+    "maximumNewOrderEscrowBaseUnits": "1000100000"
+  },
+  "control": "One browser operator for all ordinary-wallet actions, one coordinated Executor for this vault. Verify current committed endpoints, funding, exact request and the remaining budget before each action. The QA user controls the extension approval.",
+  "stop": [
+    "unknown original broadcast outcome",
+    "chain identity or endpoint drift",
+    "insufficient funds, fee or time budget",
+    "existing unresolved payer or vault request",
+    "missing exact proof binding or wallet approval"
+  ],
+  "recovery": "Keep the original request, sealed driver, approvals, and journal. Reconcile using that exact identity. Do not resend sponsorship or pay twice."
+}

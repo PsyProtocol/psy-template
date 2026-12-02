@@ -85,10 +85,14 @@ test('formal core factory reuses exact broadcasting backend and checks chain bef
       assetA:{...config.assetA,abi:await write('a.json',token)},assetB:{...config.assetB,abi:await write('b.json',token)}});
     let actualChain=chain,driverCalls=0;const offsets=new Map(abi.contract.state.map(f=>[f.name,f.offset]));
     const state={networkName:'testnet',network:{magic:'1384803358401154921',realm_configs:[{rpc_url:['https://r0.test']}],coordinator_configs:[{rpc_url:['https://c.test']}]},checkpoint:100,coordinator:'https://c.test',
-      rpc:async(_url,method,args)=>{assert.equal(method,'psy_get_checkpoint_leaf_data');assert.deepEqual(args,{checkpoint_id:1});return{global_chain_root:actualChain};},
+      rpc:async(url,method,args)=>{assert.equal(method,'psy_get_checkpoint_leaf_data');assert.deepEqual(args,{checkpoint_id:1});return{global_chain_root:url===state.coordinator?chain:actualChain};},
       contractLeaf:async id=>{const b=dependencies.find(d=>d.contract.contractId===id);return{code_root:h,state_layout_root:h,state_tree_height:b.contract.stateTreeHeight,function_tree_root:h,state_layout_field_count:1,state_layout_slot_count:1};},
       userIds:async()=>[100],slot:async(user,_contract,offset)=>{assert.equal(user,100);return offset===offsets.get('batch_ready')?1n:0n;}};
-    const services={readState:async()=>state,readReceipts:async()=>async()=>({status:'unknown'}),runDriver:async(_bin,args)=>{driverCalls++;assert.deepEqual(args,['identity',o.policy]);return{stdout:JSON.stringify({profile:'compact-v1',fingerprint:h,publicKeyHash:h,sdkCommit:'01b8f2b0a077367a7b9879baba1a72aea8ab5510',clientCommit:'7058070057c3242b5d8b29e1a31d498aaa4202c0',sdkProfile:'sdk-audit-20261102-v1'}),stderr:''};}};
+    const services={readState:async()=>state,readReceipts:async(_config, pins)=>{
+      assert.equal(pins.expectedNetwork,o.network);
+      assert.equal(pins.expectedChainRootAt1,chain);
+      return async()=>({status:'unknown'});
+    },runDriver:async(_bin,args)=>{driverCalls++;assert.deepEqual(args,['identity',o.policy]);return{stdout:JSON.stringify({profile:'compact-v1',fingerprint:h,publicKeyHash:h,sdkCommit:'01b8f2b0a077367a7b9879baba1a72aea8ab5510',clientCommit:'7058070057c3242b5d8b29e1a31d498aaa4202c0',sdkProfile:'sdk-audit-20261102-v1'}),stderr:''};}};
     const a=await createPublicWalletAdapter(o,services);
     try {assert.equal((await a.scan()).action,null);assert.equal(driverCalls,1);
       actualChain='b'.repeat(64);await assert.rejects(a.scan(),/chain instance changed/);assert.equal(driverCalls,1);
@@ -132,7 +136,7 @@ async function withMissingProofFixture(options, exercise) {
       userIds:async()=>failedOnce&&options.identityDrift==='registration'?[V+1]:[V],
       rpc:async(url,method,args)=>{
         if(method==='psy_get_latest_l2_block_state'){assert.deepEqual(args,{});return{checkpoint_id:headOverrides.get(url)??head};}
-        if(method==='psy_get_checkpoint_leaf_data'){assert.equal(url,'https://c.test');assert.deepEqual(args,{checkpoint_id:1});return{global_chain_root:failedOnce&&options.identityDrift==='chain'?'b'.repeat(64):chain};}
+        if(method==='psy_get_checkpoint_leaf_data'){assert.ok(['https://c.test','https://r0.test','https://r1.test'].includes(url));assert.deepEqual(args,{checkpoint_id:1});return{global_chain_root:failedOnce&&options.identityDrift==='chain'?'b'.repeat(64):chain};}
         assert.equal(method,'psy_get_user_tree_merkle_proof'); assert.equal(url,'https://r1.test');
         assert.deepEqual(args,{checkpoint_id:options.missingCheckpoint??105,user_id:V}); readiness.push(args);
         if(options.readinessFails)throw Error('mock checkpoint proof remains unavailable');

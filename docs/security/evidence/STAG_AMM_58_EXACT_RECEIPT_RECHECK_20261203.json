@@ -1,0 +1,30 @@
+{
+  "scope": "Fresh public reads of the original historical staging transactions. No new trade, claim, or broadcast.",
+  "observedAt": "2026-12-02T17:03:33.792Z",
+  "rows": [
+    {
+      "step": "swap_settle",
+      "userId": 570752,
+      "endUserLeafHash": "5da1440cf3960e6a549f6b8c5a9abfd922f32e8437abf82632f8e03647f17931",
+      "minCheckpoint": 284719,
+      "status": "included",
+      "checkpoint": 284719,
+      "contentHash": "50cfc94ee0ecc739dae0ed68e81cea9dea11f0b84056e2ff4bd47816d56d257b",
+      "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+      "expectedContentHash": "50cfc94ee0ecc739dae0ed68e81cea9dea11f0b84056e2ff4bd47816d56d257b",
+      "reason": null
+    },
+    {
+      "step": "swap_claim",
+      "userId": 1136000,
+      "endUserLeafHash": "8b203522bdfe4b0f30691f96a33b29d9aa45ca428d767b770f343a585d699368",
+      "minCheckpoint": 284743,
+      "status": "included",
+      "checkpoint": 284743,
+      "contentHash": "fd9a6f0e2dca7a85839a2b89391cbdce0a5721948e0916e9bce13ff4787daa4f",
+      "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+      "expectedContentHash": "fd9a6f0e2dca7a85839a2b89391cbdce0a5721948e0916e9bce13ff4787daa4f",
+      "reason": null
+    }
+  ]
+}
