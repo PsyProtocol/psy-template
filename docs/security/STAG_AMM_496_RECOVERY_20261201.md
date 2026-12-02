@@ -186,3 +186,9 @@ fb11099f07b55fc4b4c9326bf1cc0d3cc74e8e5b3864069083492691a51a2cf9.
 Its only call was contract 58, close_swap_0, with no arguments. The fee
 ceiling was 2 test PSY, not a measured fee. This read did not establish
 checkpoint advancement. No UPS was signed or broadcast by this check.
+
+Concurrent direct staging reads of psy_get_latest_l2_block_state returned
+checkpoint 290609 on Realm 0 and 290961 on both Realm 1 and the coordinator.
+Realm 0 was 352 checkpoints behind in this sample. The dapp still showed
+Connecting and the restored wallet still displayed its password setup.
+No repeat approval request, signature or broadcast was initiated.
