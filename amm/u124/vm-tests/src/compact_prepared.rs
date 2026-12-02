@@ -23,10 +23,40 @@ fn validate_anchor(actual:QHashOut<F>,old_key:QHashOut<F>,old_nonce:u64,start:QH
  if start==QHashOut::ZERO{ensure!(actual==QHashOut::ZERO&&old_nonce==0&&next_nonce==1&&(old_key==QHashOut::ZERO||old_key==key)&&registered_fresh,"fresh prepared account requires absent tree and authenticated registration");}
  else{ensure!(actual==start&&old_key==key&&old_nonce.checked_add(1)==Some(next_nonce),"prepared existing account anchor/nonce/key mismatch");}Ok(())
 }
-pub async fn broadcast(a:&[String],spec:&Value,fp:QHashOut<F>,key:QHashOut<F>,net:&psy_config::NetworkConfigGoldilocks,phase:&mut &'static str,stream:Option<&super::stream_runtime::Runtime>)->Result<()> {
+fn require_live_head(source: u64, end: u64, head: u64) -> Result<()> {
+    ensure!(source > 0 && end < (1u64 << 32) && (source..=end).contains(&head),
+        "prepared AMM expired or checkpoint regressed: source={source}, end={end}, observed={head}");
+    Ok(())
+}
+
+// Re-observe the configured realm and coordinator heads after complete proof
+// verification. Looking up historical leaf data alone cannot establish expiry.
+async fn check_dispatch_window(
+    provider: &RpcProvider, net: &psy_config::NetworkConfigGoldilocks, source: u64, end: u64,
+) -> Result<()> {
+    ensure!(!net.realm_configs.is_empty() && net.users_per_realm > 0, "configured realms required");
+    let realms = net.realm_configs.iter().map(|realm| async move {
+        let address = realm.id.checked_mul(net.users_per_realm).context("realm address overflow")?;
+        let head = provider.with_user_id_owned(address).get_realm_latest_block_state().await?;
+        require_live_head(source, end, head.checkpoint_id)
+    });
+    let coordinator = async {
+        let head = provider.get_coordinator_latest_block_state().await?;
+        require_live_head(source, end, head.checkpoint_id)
+    };
+    tokio::try_join!(futures_util::future::try_join_all(realms), coordinator)?;
+    Ok(())
+}
+fn claim_prepared_output(out: &Path, owned: &mut bool) -> Result<()> {
+    fs::create_dir(out)?;
+    *owned = true;
+    fs::File::open(out.parent().context("output parent")?)?.sync_all()?;
+    Ok(())
+}
+pub async fn broadcast(a:&[String],spec:&Value,fp:QHashOut<F>,key:QHashOut<F>,net:&psy_config::NetworkConfigGoldilocks,phase:&mut &'static str,owns_prepared_output:&mut bool,stream:Option<&super::stream_runtime::Runtime>)->Result<()> {
  ensure!(a.len()==9,"broadcast-prepared POLICY CONFIG CALLS GUARD PREPARED EXPECTED_MANIFEST_SHA FRESH_OUT");
  *phase="verify-prepared-files";
- let source=Path::new(&a[6]);let out=Path::new(&a[8]);fs::create_dir(out)?;fs::File::open(out.parent().context("output parent")?)?.sync_all()?;
+ let source=Path::new(&a[6]);let out=Path::new(&a[8]);claim_prepared_output(out,owns_prepared_output)?;
  let mb=fs::read(source.join("prepared.json"))?;ensure!(sha(&mb)==a[7],"prepared manifest differs from durable journal");
  let m:Manifest=serde_json::from_slice(&mb)?;ensure!(m.version==1,"prepared format");
  let calls=fs::read(&a[4])?;let gb=fs::read(&a[5])?;let pb=fs::read(source.join("preflight.json"))?;let rb=fs::read(source.join("request.json"))?;
@@ -89,6 +119,9 @@ pub async fn broadcast(a:&[String],spec:&Value,fp:QHashOut<F>,key:QHashOut<F>,ne
  save(&out.join("verification.json"),&verification)?;
  if a[1] == "verify-prepared" {println!("{}",json!({"preparedVerified":true,"submitted":false,"broadcast":false}));return Ok(());}
  if stream.is_some(){ensure!(spec["executor_binding"]["allow_broadcast"]==true,"instance-specific release is not enabled for financial broadcast");}
+ if spec["market"]=="amm" && spec["execution_scope"]=="explicit-selected-orders-v1" {
+  check_dispatch_window(&provider,net,source_cp,g.valid_until_checkpoint).await?;
+ }
  // No signing, new nonce or new business operation. One transmission only.
  let mut original=fs::OpenOptions::new().write(true).create_new(true).open(out.join("request.json"))?;original.write_all(&rb)?;original.sync_all()?;fs::File::open(out)?.sync_all()?;save(&out.join("intent.json"),&json!({"status":"broadcast_intent","userId":user,"nonce":nonce,"endUserLeafHash":end.to_string(),"requestSha256":m.request_sha256,"retryAllowed":false}))?;
  *phase="broadcast-compact-ups";let receipt=psy_template_u124_markets::live_rpc::submit(net,request,out).await?;
@@ -99,6 +132,21 @@ pub async fn broadcast(a:&[String],spec:&Value,fp:QHashOut<F>,key:QHashOut<F>,ne
 #[cfg(test)]mod tests{
  use super::*;
  fn h(n:u64)->QHashOut<F>{serde_json::from_str(&format!("\"{:016x}{:016x}{:016x}{:016x}\"",n,n,n,n)).unwrap()}
+ #[test]
+ fn a_competing_process_cannot_claim_the_prepared_output() {
+     let output = std::env::temp_dir().join(format!("psy-prepared-ownership-{}", std::process::id()));
+     let mut first = false;
+     claim_prepared_output(&output, &mut first).unwrap();
+     let mut second = false;
+     assert!(claim_prepared_output(&output, &mut second).is_err());
+     assert!(first && !second);
+     assert_eq!(fs::read_dir(&output).unwrap().count(), 0);
+     fs::remove_dir(output).unwrap();
+ }
+ #[test]fn live_amm_head_must_be_inside_original_proof_window(){
+  for head in [290609,290625]{assert!(require_live_head(290609,290625,head).is_ok());}
+  for head in [290608,290626,291003]{assert!(require_live_head(290609,290625,head).is_err());}
+ }
  #[test]fn fresh_zero_leaf_requires_verified_registration_and_first_nonce(){let key=h(1);assert!(validate_anchor(QHashOut::ZERO,QHashOut::ZERO,0,QHashOut::ZERO,1,key,true).is_ok());for(actual,old,n,next,cert)in[(h(2),QHashOut::ZERO,0,1,true),(QHashOut::ZERO,h(3),0,1,true),(QHashOut::ZERO,QHashOut::ZERO,1,1,true),(QHashOut::ZERO,QHashOut::ZERO,0,2,true),(QHashOut::ZERO,QHashOut::ZERO,0,1,false)]{assert!(validate_anchor(actual,old,n,QHashOut::ZERO,next,key,cert).is_err());}}
  #[test]fn existing_anchor_and_key_checks_are_not_relaxed(){let key=h(1);let root=h(2);assert!(validate_anchor(root,key,9,root,10,key,false).is_ok());assert!(validate_anchor(root,h(3),9,root,10,key,true).is_err());assert!(validate_anchor(h(3),key,9,root,10,key,true).is_err());assert!(validate_anchor(root,key,10,root,10,key,true).is_err());}
 }

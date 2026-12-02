@@ -4,7 +4,7 @@ import {makePreviousCheckpointPolicy,processorRequest} from '../batching/checkpo
 import{bindNativePolicy,PROFILE as MAINNET_BETA_PROFILE}from'../batching/mainnet-beta/native.mjs';
 import{savedPreflightCandidate,pendingPreflight,recheckSavedPreflight}from'./preflightRecovery.mjs';
 import assert from 'node:assert/strict';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,mkdir,open} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {residentProver} from './residentProver.mjs';
@@ -13,6 +13,7 @@ import{withBulkAdmission}from'../batching/admission/bulk.mjs';
 import{preSessionTransportFailure,preSessionMissingCheckpointProof}from'./preSessionRetry.mjs';
 import{ReadUnavailable}from'./readRetry.mjs';
 import {publicState} from './publicState.mjs';
+import {currentCheckpointWindow} from './checkpointHeads.mjs';
 import {readTogether} from './readConcurrency.mjs';
 import {receiptReader} from './chainReceipts.mjs';
 import {sealDriver} from './sealedDriver.mjs';
@@ -84,14 +85,32 @@ export async function createCompactAdmissionAdapter(o,{readState=publicState,rea
  const proofFiles=async(task,p)=>{assert.equal(p.version,1);assert.equal(p.driverSha256,driver.sha256);safePath(task,'proof',p.preparedDirectory);const m=await readFile(join(p.preparedDirectory,'prepared.json'));assert.equal(sha256(m),p.manifestSha256);const v=JSON.parse(m);
   const q=paths(task);for(const[file,hash]of [[o.policy,v.policySha256],[q.calls,v.callsSha256],[q.guard,v.guardSha256],[join(p.preparedDirectory,'preflight.json'),v.preflightSha256],[join(p.preparedDirectory,'request.json'),v.requestSha256]])assert.equal(sha256(await readFile(file)),hash,'prepared artifact changed');
   assert.equal(await readFile(q.calls,'utf8'),task.submission);const pre=await exactJson(join(p.preparedDirectory,'preflight.json'));assert.equal(pre.fullUpsVerified,true);assert.equal(pre.exactStackAndSessionVerified,true);assert.equal(pre.broadcast,false);if(files.policy.key_profile===CORE_DEPENDENCY_KEY_PROFILE)assertCoreDependencyEvidence(pre,{openingBytes:await readFile(join(p.preparedDirectory,'dependency-opening.json'))});if(producer){assert.equal(pre.orderingModel,o.profile);assert.equal(pre.producerInfluence,true);assert.equal(pre.qualifiedRandomness,false);const f=bindCompactRequest(task,files.policy).software_defined_call.inputs;if(f[0]===2n){assert.equal(BigInt(pre.producerSourceCheckpoint),f[3]);assert.equal(pre.core.checkpoint_id,f[3]);}}assert.equal(pre.callsSha256,v.callsSha256);assert.equal(pre.guardSha256,v.guardSha256);assert.equal(pre.core.new_user_leaf.user_id,BigInt(o.vaultId));if(core)checkCoreSourceCheckpoint(task,pre.core);assert.equal(pre.core.new_user_leaf.public_key,o.publicKeyHash);if(pre.persistenceProfile!==undefined){assert.equal(pre.persistenceProfile,'crypto-before-final-guard-v1');assert.equal(pre.liveGuardsPending,true);if(p.liveRecovery){safePath(task,'recheck',p.liveRecovery.directory);const raw=await readFile(join(p.liveRecovery.directory,'verification.json'));assert.equal(sha256(raw),p.liveRecovery.verificationSha256);const r=JSON.parse(raw);assert.equal(r.fullUpsVerified,true);assert.equal(r.exactStackAndSessionVerified,true);assert.equal(r.broadcast,false);assert.equal(r.reproved,false);if(files.policy.key_profile===CORE_DEPENDENCY_KEY_PROFILE)assertCoreDependencyEvidence(r,{openingBytes:await readFile(join(p.preparedDirectory,'dependency-opening.json'))});assert.equal(r.preparedManifestSha256,p.manifestSha256);assert.equal(r.requestSha256,v.requestSha256);}else{const r=await json(join(p.preparedDirectory,'final-live-state.json'));assert.equal(r.liveGuardsPassed,true);assert.equal(r.broadcast,false);assert.equal(r.preparedManifestSha256,p.manifestSha256);assert.equal(r.requestSha256,v.requestSha256);}}await producerPins?.check(task);return {manifest:v,pre};};
- const reconcile=async attempt=>{const p=attempt.proof;await proofFiles(attempt.task,p);const out=safePath(attempt.task,'send',p.submissionDirectory);
+ const reconcile=async attempt=>{const p=attempt.proof,out=safePath(attempt.task,'send',p.submissionDirectory);
   let intent;try{intent=await exactJson(join(out,'intent.json'));}catch(e){if(e.code!=='ENOENT')throw e;let f;try{f=await json(join(out,'failure.json'));}catch(e){if(e.code!=='ENOENT')throw e;}
-   if(f?.ok===false&&f.broadcastMayHaveBeenAttempted===false)return {status:'not-submitted',reason:f.reason,source:'explicit-compact-driver-rejection'};
+   if(core && o.kind==='amm' && f?.phase==='executor-before-driver') {
+    assert.equal(f.ok,false);assert.equal(f.broadcastMayHaveBeenAttempted,false);
+    assert.equal(f.preparedManifestSha256,p.manifestSha256);assert.equal(f.driverSha256,p.driverSha256);
+    return {status:'not-submitted',reason:f.reason,source:'exclusive-executor-predispatch-rejection'};
+   }
+   await proofFiles(attempt.task,p);
+   if(f?.ok===false&&f.broadcastMayHaveBeenAttempted===false){
+    if(core&&o.kind==='amm'&&(f.exclusivePreparedOutput!==true||f.preparedManifestSha256!==p.manifestSha256))
+     return {status:'unresolved',reason:'Native rejection lacks exclusive output ownership bound to the original manifest'};
+    return {status:'not-submitted',reason:f.reason,source:'explicit-compact-driver-rejection'};
+   }
    return {status:'unresolved',reason:'No durable broadcast identity; child may still be running. Never automatically re-sign.'};}
   const {manifest:m,pre}=await proofFiles(attempt.task,p),verified=await json(join(out,'verification.json'));
   assert.equal(verified.fullUpsVerified,true);assert.equal(verified.reproved,false);assert.equal(verified.preparedManifestSha256,p.manifestSha256);assert.equal(verified.requestSha256,m.requestSha256);assert.equal(intent.requestSha256,m.requestSha256);assert.equal(intent.endUserLeafHash,pre.core.state_transition.end_user_leaf_hash);assert.equal(intent.userId,BigInt(o.vaultId));assert.equal(intent.nonce,pre.core.new_user_leaf.nonce);
   const receipt=await reader({userId:o.vaultId,endUserLeafHash:intent.endUserLeafHash,minCheckpoint:Number(pre.core.checkpoint_id)});if(receipt.status==='included'){const common=await readState(o.rpcConfig);if(common.checkpoint<receipt.checkpoint)return {status:'unresolved',reason:'included-awaiting-common-state',includedReceipt:receipt,commonCheckpoint:common.checkpoint};return {...receipt,commonCheckpoint:common.checkpoint};}return receipt;};
- const isCurrent=async task=>{bindCompactRequest(task,files.policy);await pinCurrent();await driver.check();const s=await bindingCurrent();if(BigInt(s.checkpoint)>BigInt(task.validUntilCheckpoint))return false;const next=(await scanRoute(s)).action;if(!next)return false;
+ // The oldest materialized realm selects state for the scan. A faster realm or
+ // coordinator can already have passed the approved validity window.
+ const taskWindowOpen = async (state, task, start = task.minimumSourceCheckpoint) => {
+   const end = Number(task.validUntilCheckpoint);
+   if (state.checkpoint > end) return false;
+   if (!core || o.kind !== 'amm') return true;
+   return state.checkpoint >= start && await currentCheckpointWindow(state, start, end);
+ };
+ const isCurrent=async task=>{bindCompactRequest(task,files.policy);await pinCurrent();await driver.check();const s=await bindingCurrent();if(!await taskWindowOpen(s,task))return false;const next=(await scanRoute(s)).action;if(!next)return false;
    const x=structuredClone(next),a=bindCompactRequest(task,files.policy),b=bindCompactRequest(next,files.policy);if(a.software_defined_call.inputs[0]===1n){const f=b.software_defined_call.inputs;f[3]=a.software_defined_call.inputs[3];if(f[3]<=BigInt(s.checkpoint)||f[3]>BigInt(s.checkpoint)+1024n)return false;x.submission=losslessJson(producer?processorRequest(files.policy,f):compactRequest(files.policy,f));}x.validUntilCheckpoint=task.validUntilCheckpoint;if(core)x.minimumSourceCheckpoint=task.minimumSourceCheckpoint;return JSON.stringify(x)===JSON.stringify(task);};
  // Acquire only after every fallible factory guard, preventing leaked leases
  // if identity/receipt initialization rejects before returning an adapter.
@@ -101,8 +120,8 @@ export async function createCompactAdmissionAdapter(o,{readState=publicState,rea
  const recoverCandidate=(task,candidate)=>recheckSavedPreflight(candidate,{root:root(task),driverFile:driver.file,policy:o.policy,rpcConfig:o.rpcConfig,calls:paths(task).calls,guard:paths(task).guard,runDriver,env});
  return {scan,reconcile,warm:async()=>{assert.equal(o.proverMode,'resident','warm requires explicit resident mode');await bindingCurrent();await pinCurrent();await driver.check();const result=await(await requireResident()).warm();await bindingCurrent();await driver.check();return result;},close:async()=>resident?.close(),
   isCurrent,
-  validateProof:async(task,p)=>{try{const {pre}=await proofFiles(task,p),s=await bindingCurrent();if(s.checkpoint>Number(task.validUntilCheckpoint))return false;if(producer&&task.kind==='batch_commit'&&!previousCommitWindowOpen(pre.core.checkpoint_id,s.checkpoint))return false;const url=s.network.realm_configs.find(r=>r.id===Math.floor(o.vaultId/s.network.users_per_realm)).rpc_url[0],args={checkpoint_id:s.checkpoint,user_id:o.vaultId};const [leaf,hash]=await readTogether([s.rpc(url,'psy_get_user_leaf_data',args,{exactIntegers:true}),s.rpc(url,'psy_get_user_tree_leaf_hash',args)]);return integer(leaf.nonce)+1n===pre.core.new_user_leaf.nonce&&(hash===pre.core.state_transition.start_user_leaf_hash||(integer(leaf.nonce)===0n&&pre.core.state_transition.start_user_leaf_hash==='0'.repeat(64)));}catch(e){if(e.code==='ENOENT')return false;throw e;}},
-  prove:async task=>{bindCompactRequest(task,files.policy);await bindingCurrent();await pinCurrent();await driver.check();const q=paths(task);await publish(q.calls,task.submission);await publish(q.guard,{identity,dependencies,validUntilCheckpoint:Number(task.validUntilCheckpoint)});let out,result,liveRecovery;const pending=await pendingPreflight(root(task),await recoveryOptions(task));if(pending)return finishProof(task,pending.directory,await recoverCandidate(task,pending));
+  validateProof:async(task,p)=>{try{const {pre}=await proofFiles(task,p),s=await bindingCurrent();if(!await taskWindowOpen(s,task,Number(pre.core.checkpoint_id)))return false;if(producer&&task.kind==='batch_commit'&&!previousCommitWindowOpen(pre.core.checkpoint_id,s.checkpoint))return false;const url=s.network.realm_configs.find(r=>r.id===Math.floor(o.vaultId/s.network.users_per_realm)).rpc_url[0],args={checkpoint_id:s.checkpoint,user_id:o.vaultId};const [leaf,hash]=await readTogether([s.rpc(url,'psy_get_user_leaf_data',args,{exactIntegers:true}),s.rpc(url,'psy_get_user_tree_leaf_hash',args)]);return integer(leaf.nonce)+1n===pre.core.new_user_leaf.nonce&&(hash===pre.core.state_transition.start_user_leaf_hash||(integer(leaf.nonce)===0n&&pre.core.state_transition.start_user_leaf_hash==='0'.repeat(64)));}catch(e){if(e.code==='ENOENT')return false;throw e;}},
+  prove:async task=>{bindCompactRequest(task,files.policy);const state=await bindingCurrent();if(core&&o.kind==='amm')assert.ok(await taskWindowOpen(state,task),'core AMM proof window closed before preflight');await pinCurrent();await driver.check();const q=paths(task);await publish(q.calls,task.submission);await publish(q.guard,{identity,dependencies,validUntilCheckpoint:Number(task.validUntilCheckpoint)});let out,result,liveRecovery;const pending=await pendingPreflight(root(task),await recoveryOptions(task));if(pending)return finishProof(task,pending.directory,await recoverCandidate(task,pending));
    for(let attempt=0;attempt<2;attempt++){
     out=join(root(task),'proof-'+randomUUID());await publish(out+'.producer.json',{driverSha256:driver.sha256,taskSha256:sha256(task.submission+'\n'+task.validUntilCheckpoint),policySha256:sha256(await readFile(o.policy)),rpcConfigSha256:sha256(await readFile(o.rpcConfig))});
     try{const args=['preflight',o.policy,o.rpcConfig,q.calls,q.guard,out];const active=await requireResident();result=active?await active.prove(args):await runDriver(driver.file,args,{env,timeout:900000,maxBuffer:2000000});}
@@ -128,7 +147,30 @@ export async function createCompactAdmissionAdapter(o,{readState=publicState,rea
    }
    return finishProof(task,out,liveRecovery);},
   prepareSubmission:async(task,p)=>({...p,submissionDirectory:join(root(task),'send-'+randomUUID())}),
-  submit:async(task,p)=>{await bindingCurrent();await pinCurrent();await driver.check();const {pre}=await proofFiles(task,p);
-   if(producer&&task.kind==='batch_commit')assert.ok(previousCommitWindowOpen(pre.core.checkpoint_id,(await readState(o.rpcConfig)).checkpoint),'fixed draw already reached before commit broadcast');const out=safePath(task,'send',p.submissionDirectory),q=paths(task);let error;try{await submitDriver(driver.file,['broadcast-prepared',o.policy,o.rpcConfig,q.calls,q.guard,p.preparedDirectory,p.manifestSha256,out],{env,timeout:900000,logFile:out+'.log'});}catch(e){error=e.message;}return {error,preparedManifestSha256:p.manifestSha256,submissionDirectory:out,reproved:false};}
+  submit:async(task,p)=>{
+   const out=safePath(task,'send',p.submissionDirectory),q=paths(task);
+   let stage='chain and dependency bindings';
+   try {
+    const state=await bindingCurrent();
+    stage='release pins';await pinCurrent();await driver.check();
+    stage='prepared artifacts';const {pre}=await proofFiles(task,p);
+    if(producer&&task.kind==='batch_commit')assert.ok(previousCommitWindowOpen(pre.core.checkpoint_id,(await readState(o.rpcConfig)).checkpoint),'fixed draw already reached before commit broadcast');
+    if(core&&o.kind==='amm'){
+     stage='observed checkpoint window';
+     assert.ok(await taskWindowOpen(state,task,Number(pre.core.checkpoint_id)));
+    }
+   } catch (error) {
+    if(!core||o.kind!=='amm')throw error;
+    // mkdir is shared with the native driver. A collision belongs to a prior
+    // attempt, whose disposition must come from its own evidence.
+    await mkdir(out,{mode:0o700});
+    const parent=await open(dirname(out),'r');
+    try{await parent.sync();}finally{await parent.close();}
+    const reason=`Core AMM ${stage} could not be verified before driver dispatch`;
+    await publish(join(out,'failure.json'),{ok:false,broadcastMayHaveBeenAttempted:false,
+     phase:'executor-before-driver',reason,preparedManifestSha256:p.manifestSha256,driverSha256:p.driverSha256});
+    return {submissionStatus:'not-submitted',reason};
+   }
+   let error;try{await submitDriver(driver.file,['broadcast-prepared',o.policy,o.rpcConfig,q.calls,q.guard,p.preparedDirectory,p.manifestSha256,out],{env,timeout:900000,logFile:out+'.log'});}catch(e){error=e.message;}return {error,preparedManifestSha256:p.manifestSha256,submissionDirectory:out,reproved:false};}
  };
 }

@@ -1,0 +1,51 @@
+{
+  "scope": "Offline candidate identity and recovery regression. Not activated for financial dispatch.",
+  "marketId": 58,
+  "vaultId": 570752,
+  "driverSha256": "4bdfe91e8e536e550660e2df89f2c0696c8182a1559aba2b14a4030ae9ba60a0",
+  "policySha256": "8bfffcac560e73dbdf5b90a90c21ac866b14fa8b0599827d48960cac09539e09",
+  "canonicalRegistrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "identity": {
+    "chainAnchorInCircuit": true,
+    "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+    "dependencyBindingsInCircuit": true,
+    "fingerprint": "44b19042b8640b5b0e97c59b7da49e0de155e79c06181a55a1b32ec64fdf7e4b",
+    "keyProfile": "selected-dependency-bound-v1",
+    "profile": "compact-v1",
+    "publicKeyHash": "be05afbe0bf56933c16cb275d26f1ed27e36f48770c1f1b9b70a2a12dff1c14c",
+    "publicKeyParam": "a92d5f86c90af2dd925d97251b4c356266e35dd07b7de574ca89fd8057462b49",
+    "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+    "sdkProfile": "sdk-audit-20261102-v1"
+  },
+  "identityCommand": "market-wallet identity 58-policy.json",
+  "identityThreads": 2,
+  "build": "Isolated rustc nightly-2025-09-20 compilation using the existing frozen Cargo-fingerprinted release dependencies. A cold Cargo build stopped at the disk budget.",
+  "sourceSha256": {
+    "amm/u124/vm-tests/src/bin/compact_market_wallet.rs": "e290d4071148249fd9e04dc00b8434fd9c128a4ce9c11e0d9e0e98df06018c43",
+    "amm/u124/vm-tests/src/compact_prepared.rs": "5fa4aeb9943190b5540ead8fd99facb3d9c7ce7c001ab63a0fa814b083282389"
+  },
+  "hostTestsPassed": 68,
+  "nativeTestsPassed": 12,
+  "nativeOptInTestsSkipped": 2,
+  "financialBroadcasts": 0,
+  "finalAvailabilityProbe": {
+    "observedAt": "2026-12-02T15:09:31.883866+00:00",
+    "heads": {
+      "realm0": 290609,
+      "realm1": 293107,
+      "coordinator": 293108
+    },
+    "checkpointQueried": 293108,
+    "membershipResponses": [
+      {
+        "userId": 570752,
+        "error": "User tree proof not found for checkpoint_id 293108"
+      },
+      {
+        "userId": 1136000,
+        "error": "User tree proof not found for checkpoint_id 293108"
+      }
+    ],
+    "scope": "Public RPC availability only. No signing, proof generation, or broadcast."
+  }
+}

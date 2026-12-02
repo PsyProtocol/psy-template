@@ -166,7 +166,7 @@ async fn check(spec: &Value, guard: &Guard, s: &WalletSession) -> Result<()> {
     }
     unreachable!("bounded read guard retry returns on its last attempt")
 }
-async fn run(phase: &mut &'static str, composition:bool, stream:bool) -> Result<()> {
+async fn run(phase: &mut &'static str, owns_prepared_output: &mut bool, composition:bool, stream:bool) -> Result<()> {
     let memory_mode=psy_template_u124_markets::prover_resources::MemoryMode::selected()?;
     let started = std::time::Instant::now();
     *phase = "build-compact-key";
@@ -253,7 +253,7 @@ async fn run(phase: &mut &'static str, composition:bool, stream:bool) -> Result<
     );
     net.prove_proxy_url.clear();
     if ["broadcast-prepared", "verify-prepared"].contains(&a[1].as_str()) {
-        return compact_prepared::broadcast(&a, &spec, fp, hash, &net, phase, circuit.stream()).await;
+        return compact_prepared::broadcast(&a, &spec, fp, hash, &net, phase, owns_prepared_output, circuit.stream()).await;
     }
     *phase = "initialize-staging-session";
     let session_started = std::time::Instant::now();
@@ -681,15 +681,29 @@ pub async fn execute_stream()->std::process::ExitCode{execute_profile(false,true
 async fn execute_profile(composition:bool,stream:bool) -> std::process::ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
     let mut phase = "start";
-    match psy_template_u124_markets::runtime::contain(run(&mut phase,composition,stream)).await {
+    let mut owns_prepared_output = false;
+    match psy_template_u124_markets::runtime::contain(run(&mut phase,&mut owns_prepared_output,composition,stream)).await {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(failure) => {
             // This client has only a deliberately public SD-key witness. Keep
             // RPC/guard diagnostics, without logging any ordinary wallet file.
             let reason=match failure{psy_template_u124_markets::runtime::Failure::Rejected(e)=>format!("{e:#}"),psy_template_u124_markets::runtime::Failure::Panic(code)=>code.to_owned()};
-            let report=json!({"ok":false,"phase":phase,"reason":reason,"broadcastMayHaveBeenAttempted":phase=="broadcast-compact-ups","automaticRetry":false});
-            let a=env::args().collect::<Vec<_>>();let index=if a.get(1).map(String::as_str)==Some("check-registration"){5}else if a.get(1).map(String::as_str)==Some("register"){4}else if matches!(a.get(1).map(String::as_str),Some("broadcast-prepared")|Some("verify-prepared")){8}else{6};
-            if let Some(out)=a.get(index){let dir=Path::new(out);if dir.is_dir(){let _=save(&dir.join("failure.json"),&report);}}
+            let mut report=json!({"ok":false,"phase":phase,"reason":reason,"broadcastMayHaveBeenAttempted":phase=="broadcast-compact-ups","automaticRetry":false});
+            let a = env::args().collect::<Vec<_>>();
+            if owns_prepared_output {
+                report["exclusivePreparedOutput"] = json!(true);
+                report["preparedManifestSha256"] = json!(a.get(7));
+            }
+            let index = match a.get(1).map(String::as_str) {
+                Some("check-registration") => Some(5),
+                Some("register") => Some(4),
+                Some("broadcast-prepared" | "verify-prepared") => owns_prepared_output.then_some(8),
+                _ => Some(6),
+            };
+            if let Some(out) = index.and_then(|i| a.get(i)) {
+                let dir = Path::new(out);
+                if dir.is_dir() { let _ = save(&dir.join("failure.json"), &report); }
+            }
             eprintln!("{report}");
             std::process::ExitCode::FAILURE
         }

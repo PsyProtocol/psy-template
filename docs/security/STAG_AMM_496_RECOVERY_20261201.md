@@ -202,3 +202,12 @@ At 290609 Realm 0 returned 32 siblings and the coordinator returned 12,
 with matching advertised global roots. These are availability and root
 comparisons only. The wallet password prompt had cleared, and the market
 page still showed Connecting. No transaction was submitted.
+
+### AMM 58 release candidate
+
+The [release review](AMM_58_RELEASE_REVIEW_20261202.md) records the
+checkpoint expiry correction, wallet history and authorization changes,
+byte-identical contract generation, scoped builds, and outstanding live
+acceptance. The updated local staging gateway refuses the expired close
+plan before publication. The previous successful ordinary SDK claim remains
+the latest confirmed swap payout in this review.

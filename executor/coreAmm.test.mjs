@@ -120,6 +120,7 @@ async function withMissingProofFixture(options, exercise) {
     const nativeOffset = 3 + 2 * V, tokenOffset = 33554453 + 4 * V;
     set(payer,0,nativeOffset,FEE_ESCROW); set(payer,42,tokenOffset,1n); set(payer,43,tokenOffset,1n);
     let head = 100, nativeAttempts = 0, sends = 0, normalStarts = 0, failedOnce = false;
+    const headOverrides = new Map();
     const readiness = [], attemptedCalls = [], guards = [], attempts = [];
     const state = {networkName:'testnet', coordinator:'https://c.test', get checkpoint(){return head;},
       network:{magic:'1384803358401154921',users_per_realm:1048576,
@@ -130,6 +131,7 @@ async function withMissingProofFixture(options, exercise) {
         state_layout_root:h,state_tree_height:b.contract.stateTreeHeight,function_tree_root:h,state_layout_field_count:1,state_layout_slot_count:1};},
       userIds:async()=>failedOnce&&options.identityDrift==='registration'?[V+1]:[V],
       rpc:async(url,method,args)=>{
+        if(method==='psy_get_latest_l2_block_state'){assert.deepEqual(args,{});return{checkpoint_id:headOverrides.get(url)??head};}
         if(method==='psy_get_checkpoint_leaf_data'){assert.equal(url,'https://c.test');assert.deepEqual(args,{checkpoint_id:1});return{global_chain_root:failedOnce&&options.identityDrift==='chain'?'b'.repeat(64):chain};}
         assert.equal(method,'psy_get_user_tree_merkle_proof'); assert.equal(url,'https://r1.test');
         assert.deepEqual(args,{checkpoint_id:options.missingCheckpoint??105,user_id:V}); readiness.push(args);
@@ -138,7 +140,10 @@ async function withMissingProofFixture(options, exercise) {
         // install it as authentication; the normal driver path runs again.
         return {availabilityOnly:true};
       }};
-    const services = {readState:async()=>state,readReceipts:async()=>async()=>({status:'unknown'}),
+    const services = {readState:async()=>{
+      if(options.stateUnavailable)throw Error('mock state transport unavailable');
+      return state;
+    },readReceipts:async()=>async()=>({status:'unknown'}),
       submitDriver:async()=>{sends++;throw Error('host retry test must never send');},
       runDriver:async(_binary,args,runOptions)=>{
         if(args[0]==='identity')return{stdout:JSON.stringify({profile:'compact-v1',fingerprint:h,publicKeyHash:h,
@@ -171,7 +176,7 @@ async function withMissingProofFixture(options, exercise) {
       }};
     adapter=await createPublicWalletAdapter(o,services);
     const task=(await adapter.scan()).action; assert.equal(task.kind,'batch_maintenance');
-    await exercise({adapter,task,readiness,attemptedCalls,guards,attempts,
+    await exercise({adapter,task,readiness,attemptedCalls,guards,attempts,headOverrides,
       get nativeAttempts(){return nativeAttempts;},get normalStarts(){return normalStarts;},get sends(){return sends;}});
     assert.equal(sends,0);
   } finally {await adapter?.close();await rm(directory,{recursive:true,force:true});}
@@ -210,4 +215,79 @@ test('a second exact startup failure exhausts the two-attempt bound without a se
     assert.ok(x.readiness.length>=1&&x.readiness.length<=2);
     assert.deepEqual(x.attemptedCalls,[x.task.submission,x.task.submission]);
     for(const out of x.attempts)assert.deepEqual(await readdir(out),['failure.json']);
+  }));
+
+test('a fast coordinator or realm expires a core AMM task while the common read is still in range',()=>
+  withMissingProofFixture({},async x=>{
+    for(const url of ['https://r0.test','https://r1.test','https://c.test']){
+      x.headOverrides.set(url,Number(x.task.validUntilCheckpoint)+1);
+      assert.equal(await x.adapter.isCurrent(x.task),false);
+      await assert.rejects(x.adapter.prove(x.task),/window closed before preflight/);
+      assert.equal(x.nativeAttempts,0);
+      x.headOverrides.clear();
+    }
+  }));
+
+test('expiry after proof is durably refused before dispatch and reconciles without a replacement',()=>
+  withMissingProofFixture({},async x=>{
+    const proof=await x.adapter.prove(x.task);
+    const prepared=await x.adapter.prepareSubmission(x.task,proof);
+    x.headOverrides.set('https://c.test',Number(x.task.validUntilCheckpoint)+1);
+    assert.equal(await x.adapter.validateProof(x.task,prepared),false);
+    const result=await x.adapter.submit(x.task,prepared);
+    assert.equal(result.submissionStatus,'not-submitted');
+    assert.equal(x.sends,0);
+    assert.deepEqual(await readdir(prepared.submissionDirectory),['failure.json']);
+    const recovered=await x.adapter.reconcile({task:x.task,proof:prepared});
+    assert.equal(recovered.status,'not-submitted');
+    assert.equal(recovered.reason,result.reason);
+    await assert.rejects(x.adapter.submit(x.task,prepared),{code:'EEXIST'});
+    assert.equal(x.sends,0);
+  }));
+
+test('release and recover only an exclusively owned pre-dispatch rejection after a read or artifact failure',async()=>{
+  for(const failure of ['chain read','prepared artifacts','existing send directory']){
+    const options={};
+    await withMissingProofFixture(options,async x=>{
+      const proof=await x.adapter.prove(x.task);
+      const prepared=await x.adapter.prepareSubmission(x.task,proof);
+      if(failure==='prepared artifacts'){
+        await writeFile(join(proof.preparedDirectory,'request.json'),'changed in fixture');
+      }else{
+        options.stateUnavailable=true;
+      }
+      if(failure==='existing send directory'){
+        await mkdir(prepared.submissionDirectory);
+        await assert.rejects(x.adapter.submit(x.task,prepared),{code:'EEXIST'});
+        assert.deepEqual(await readdir(prepared.submissionDirectory),[]);
+        assert.equal((await x.adapter.reconcile({task:x.task,proof:prepared})).status,'unresolved');
+      }else{
+        const result=await x.adapter.submit(x.task,prepared);
+        assert.equal(result.submissionStatus,'not-submitted');
+        assert.match(result.reason,failure==='chain read'?/chain and dependency bindings/:/prepared artifacts/);
+        const recovered=await x.adapter.reconcile({task:x.task,proof:prepared});
+        assert.equal(recovered.status,'not-submitted');
+        assert.equal(recovered.source,'exclusive-executor-predispatch-rejection');
+        await assert.rejects(x.adapter.reconcile({task:x.task,proof:{...prepared,manifestSha256:'b'.repeat(64)}}));
+      }
+      assert.equal(x.sends,0);
+    });
+  }
+});
+
+test('old or mismatched native no-send reports cannot release the AMM account',()=>
+  withMissingProofFixture({},async x=>{
+    const proof=await x.adapter.prove(x.task);
+    for(const disposition of ['legacy','wrong manifest','bound']){
+      const prepared=await x.adapter.prepareSubmission(x.task,proof);
+      await mkdir(prepared.submissionDirectory);
+      const failure={ok:false,broadcastMayHaveBeenAttempted:false,reason:'native guard rejected'};
+      if(disposition!=='legacy'){
+        failure.exclusivePreparedOutput=true;
+        failure.preparedManifestSha256=disposition==='bound'?prepared.manifestSha256:'a'.repeat(64);
+      }
+      await writeFile(join(prepared.submissionDirectory,'failure.json'),JSON.stringify(failure));
+      const recovered=await x.adapter.reconcile({task:x.task,proof:prepared});
+      assert.equal(recovered.status,disposition==='bound'?'not-submitted':'unresolved');
+    }
   }));
