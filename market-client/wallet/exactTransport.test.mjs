@@ -23,17 +23,17 @@ async function fixture(reset=false){
   if(options.body){const q=JSON.parse(options.body);if(q.method==="psy_submit_user_end_cap"){state.sent.push(options.body);if(state.drop)throw Error("connection lost after receive");return respond({result:p.endUserLeafHash});}
    let result;
    switch(q.method){
-    case "psy_get_latest_l2_block_state":result={checkpoint_id:state.checkpoint??110};break;
+    case "psy_get_latest_l2_block_state":result={checkpoint_id:state.headAt?.(url)??state.checkpoint??110};break;
     case "psy_get_checkpoint_leaf_data":result={global_chain_root:state.mutation==="network"?H("other chain"):registry.network.chainRootAt1};break;
     case "psy_get_contract_leaf_data":result={code_root:dep.contract.codeRoot,state_layout_root:state.mutation==="layout"?H("changed"):dep.contract.layoutRoot,state_tree_height:state.height??32,function_tree_root:dep.functionTreeRoot,state_layout_field_count:dep.layoutFieldCount,state_layout_slot_count:state.slots??dep.layoutSlotCount};break;
     case "psy_get_user_ids_for_public_key":result=[100];break;
     case "psy_get_user_leaf_data":result={public_key:p.publicKeyHash,user_id:201,nonce:state.mutation==="nonce"?2:state.included?1:0};break;
     case "psy_get_user_tree_leaf_hash":break;
-    case "psy_get_user_contract_tree_leaf_hash":result=state.mutation==="state"?H("changed"):H("state");break;
+    case "psy_get_user_contract_tree_leaf_hash":result=state.mutation==="state"||q.params.checkpoint_id===state.changedAnchorAt?H("changed"):H("state");break;
     case "psy_get_user_contract_state_tree_leaf_hash":result=(state.mutation==="fees"?0n:1000000000000n).toString(16).padStart(64,"0");break;
     default:throw Error("unexpected public method "+q.method);
    }
-   if(q.method==="psy_get_user_tree_leaf_hash") result=state.included?p.endUserLeafHash:p.startUserLeafHash;
+   if(q.method==="psy_get_user_tree_leaf_hash") result=q.params.checkpoint_id===state.changedLeafAt?H("changed"):state.included?p.endUserLeafHash:p.startUserLeafHash;
    return respond({result});
   }
   if(url.includes("/get/user/transactions"))return respond({success:true,data:{items:state.included?[{tx_type:"user_endcap",owner_user_id:201,included_checkpoint_id:105,content_hash:state.mutation==="receipt"?H("unrelated"):p.contentHash}]:[],has_next:false}});
@@ -80,4 +80,35 @@ test('audit transport retains every fresh state check and exact unknown identity
  f.state.drop=true;await assert.rejects(f.transport.broadcastExact(f.p.requestJson,f.p.requestSha256));assert.equal(f.state.sent.length,1);
  assert.equal((await f.transport.reconcile(f.p)).status,'unresolved');f.state.included=true;assert.equal((await f.transport.reconcile(f.p)).status,'included');assert.equal(f.state.sent.length,1);
  for(const mutation of ['network','layout','state','nonce','fees']){f.state.mutation=mutation;await assert.rejects(f.transport.recheck(f.record,f.p));assert.equal(f.state.sent.length,1);}
+});
+
+test("wallet refuses expired approvals even if the common checkpoint is still in range", async () => {
+  for (const faster of ["coordinator", "realm"]) {
+    const f = await fixture("audit");
+    f.state.headAt = url => url.includes(faster) ? 165 : 110;
+    await assert.rejects(f.transport.recheck(f.record, f.p), /expired/);
+    assert.equal(f.state.sent.length, 0);
+  }
+});
+
+test("wallet accepts the inclusive deadline and rejects stale leaf or anchor at the actor's head", async () => {
+  const f = await fixture();
+  f.state.headAt = url => url.includes("coordinator") ? 110 : 164;
+  assert.equal((await f.transport.recheck(f.record, f.p)).checkpoint, 110);
+  f.state.changedAnchorAt = 164;
+  await assert.rejects(f.transport.recheck(f.record, f.p), /state endpoint/);
+  delete f.state.changedAnchorAt;
+  f.state.changedLeafAt = 164;
+  await assert.rejects(f.transport.recheck(f.record, f.p), /Wallet state changed/);
+  assert.equal(f.state.sent.length, 0);
+});
+
+test("wallet checks for expiration and rollback again after state and fee reads", async () => {
+  for (const last of [165, 109]) {
+    const f = await fixture();
+    let coordinatorReads = 0;
+    f.state.headAt = url => url.includes("coordinator") && ++coordinatorReads === 2 ? last : 110;
+    await assert.rejects(f.transport.recheck(f.record, f.p), /expired|moved backwards/);
+    assert.equal(f.state.sent.length, 0);
+  }
 });

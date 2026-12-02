@@ -2,8 +2,9 @@ import { useRef, useState } from "react";
 import {
   createMarketWalletClient,
   marketWalletPhase,
-  type MarketWalletEntry,
 } from "../../../market-client/marketWallet.mjs";
+import { refreshWalletReview, type WalletReview } from "./walletHistoryReview";
+
 type RecordForWallet = {
   recordId: string;
   registryHash: string;
@@ -36,12 +37,12 @@ function WalletExecutionScope({
   record: RecordForWallet;
   expired?: boolean;
 }) {
-  const [entry, setEntry] = useState<MarketWalletEntry | null>(null),
-    [available, setAvailable] = useState(false),
-    [checked, setChecked] = useState(false),
+  const [review, setReview] = useState<WalletReview | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
+  const entry = review?.entry;
+  const available = review?.available === true;
   const pending = useRef(false);
   const client = () => {
     if (!account || !window.psy)
@@ -64,19 +65,16 @@ function WalletExecutionScope({
     try {
       const c = client();
       if (action === "check") {
-        const caps = await c.capabilities();
-        setChecked(true);
-        setAvailable(caps.usable);
+        setStatus("Checking the wallet release and original request history.");
+        const reviewed = await refreshWalletReview(c, setReview);
         setStatus(
-          caps.usable
+          reviewed.available
             ? "Reviewed wallet execution is available; this is not a trade confirmation."
             : "Wallet execution is closed: a matching reviewed native release or market constraint is missing.",
         );
-        const rows = await c.list();
-        setEntry(rows[0] ?? null);
         return;
       }
-      if (!available && action !== "cancel")
+      if (!review || (!available && action !== "cancel"))
         throw Error("Check the matching wallet release before execution");
       if (action === "prepare") {
         setStatus(
@@ -96,17 +94,22 @@ function WalletExecutionScope({
         if (action === "cancel") await c.cancel(entry);
       }
       const rows = await c.list();
-      setEntry(rows[0] ?? null);
+      setReview({ available, entry: rows[0] ?? null });
       setStatus("Wallet-owned state refreshed.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Wallet operation unavailable");
       // A page timeout cannot decide whether the wallet sent. Recover only by
       // reading its original durable history; never create a replacement here.
-      if (action !== "check")
+      setReview(null);
+      setStatus("Check the wallet and original history to continue.");
+      if (action !== "check") {
         try {
-          const rows = await client().list();
-          if (rows[0]) setEntry(rows[0]);
-        } catch {}
+          await refreshWalletReview(client(), setReview);
+          setStatus("Original wallet history refreshed.");
+        } catch {
+          // Keep all execution actions closed until a complete read succeeds.
+        }
+      }
     } finally {
       pending.current = false;
       setBusy(false);
@@ -129,13 +132,13 @@ function WalletExecutionScope({
       >
         Check wallet and original history
       </button>
-      {checked && !available && (
+      {review && !available && (
         <p className="small-note">
           Writes remain disabled. No fallback to generic wallet transfer or a
           page-supplied verifier is allowed.
         </p>
       )}
-      {checked && (
+      {review && (
         <>
           <p role="status">{marketWalletPhase(entry?.phase)}</p>
           {available && !entry && (

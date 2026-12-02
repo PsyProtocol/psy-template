@@ -43,6 +43,17 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
     const cp = Math.min(...heads.map(h => bounded(h.checkpoint_id)));
     ok(cp > 0, "No common checkpoint"); return cp;
   }
+  async function approvalHeads(start, expiry) {
+    const endpoints = [...new Set([coordinator, ...network.realm_configs.map(r => r.rpc_url[0])])];
+    const entries = await Promise.all(endpoints.map(async endpoint => {
+      const head = await rpc(endpoint, "psy_get_latest_l2_block_state", {});
+      const height = bounded(head.checkpoint_id);
+      ok(height > 0 && height >= start, "Network checkpoint precedes the approved start");
+      ok(height <= expiry, "Prepared proof expired at a configured network endpoint");
+      return [endpoint, height];
+    }));
+    return new Map(entries);
+  }
   async function identityAt(p, cp) {
     const params = { checkpoint_id: cp, user_id: p.userId };
     const [leaf, leafHash] = await Promise.all([
@@ -58,8 +69,9 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
       const market = registry.markets.find(m => m.marketId === record.plan.marketId);
       ok(market && market.quarantined !== true && record.registryHash === bundle.registryHash && p.registryHash === bundle.registryHash, "Unreviewed or quarantined market");
       ok(p.networkHash === await digest(registry.network) && p.sdkManifestSha256 === registry.sdkManifestSha256, "Prepared dependency/network changed");
-      const cp = await commonCheckpoint();
-      ok(cp >= record.plan.startCheckpoint && cp <= p.validUntilCheckpoint, "Prepared proof expired or checkpoint moved backwards");
+      const start = bounded(record.plan.startCheckpoint), expiry = bounded(p.validUntilCheckpoint);
+      const heads = await approvalHeads(start, expiry);
+      const cp = Math.min(...heads.values());
       const anchor = await rpc(coordinator, "psy_get_checkpoint_leaf_data", { checkpoint_id: 1 });
       ok(anchor.global_chain_root === registry.network.chainRootAt1, "Wrong chain instance");
       await Promise.all(market.dependencies.map(async expected => {
@@ -74,17 +86,33 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
       ]);
       ok(Array.isArray(mapping) && mapping.length === 1 && bounded(mapping[0], 16777215) === market.vaultId, "Vault registration changed");
       ok(current.leafHash === p.startUserLeafHash && current.leaf.public_key === p.publicKeyHash && bounded(current.leaf.user_id, 16777215) === p.userId && BigInt(current.leaf.nonce) + 1n === BigInt(p.walletNonce), "Start leaf, account or nonce changed");
+      const actorHead = heads.get(realm(p.userId));
+      if (actorHead > cp) {
+        const latestLeaf = await rpc(realm(p.userId), "psy_get_user_tree_leaf_hash", {checkpoint_id: actorHead, user_id: p.userId});
+        ok(latestLeaf === current.leafHash, "Wallet state changed after the common checkpoint");
+      }
       const anchors = [...record.plan.anchors, ...(record.plan.sellerAnchors ?? [])];
       ok(anchors.length > 0 && anchors.length <= 32, "Full approved state anchors required");
       await Promise.all(anchors.map(async a => {
         ok(hashPattern.test(a.root) && market.dependencies.some(d => d.contract.contractId === a.contractId), "Unreviewed state anchor");
-        const root = await rpc(realm(a.userId), "psy_get_user_contract_tree_leaf_hash", { checkpoint_id: cp, user_id: a.userId, contract_id: a.contractId });
-        ok(root === a.root, "Approved state endpoint changed");
+        const endpoint = realm(a.userId);
+        await Promise.all([...new Set([cp, heads.get(endpoint)])].map(async checkpoint => {
+          const root = await rpc(endpoint, "psy_get_user_contract_tree_leaf_hash", {
+            checkpoint_id: checkpoint, user_id: a.userId, contract_id: a.contractId,
+          });
+          ok(root === a.root, "Approved state endpoint changed");
+        }));
       }));
       const value = await rpc(realm(p.userId), "psy_get_user_contract_state_tree_leaf_hash", { checkpoint_id: cp, user_id: p.userId, contract_id: 0, leaf_id: 0 });
       ok(hashPattern.test(value), "Invalid native balance leaf");
       const balance = BigInt("0x" + value.slice(48)), debit = record.plan.debits.filter(d => d.contractId === 0).reduce((n,d) => n + BigInt(d.amount), 0n);
       ok(BigInt(p.actualFee) > 0n && BigInt(p.actualFee) <= BigInt(record.plan.maxNetworkFee) && balance >= debit + BigInt(p.actualFee), "Insufficient actual fees/escrow");
+      // Dependency and fee reads can span several checkpoints. Check expiry again
+      // before handing the request back to the wallet's single-send journal.
+      const finalHeads = await approvalHeads(start, expiry);
+      for (const [endpoint, height] of heads) {
+        ok(finalHeads.get(endpoint) >= height, "Network checkpoint moved backwards during preflight");
+      }
       // No completed balance/nonce observation survives this invocation.
       return { requestSha256: p.requestSha256, identityAndDependenciesVerified: true, fullStateAndNonceVerified: true, feesVerified: true, checkpoint: cp };
     },

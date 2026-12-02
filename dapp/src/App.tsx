@@ -282,6 +282,11 @@ export default function App() {
           <h1>{VIEW_COPY[view][0]}</h1>
           <p>{VIEW_COPY[view][1]}</p>
         </div>
+        {wallet.connecting && (
+          <p role="status">
+            Waiting for approval. In the Psy Wallet approval window, confirm the site and select your account.
+          </p>
+        )}
         <DemoNotice />
         <NetworkReadiness />
         {!["orderbook", "curve", "nft"].includes(view) && (

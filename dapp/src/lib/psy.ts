@@ -63,10 +63,25 @@ export function waitForPsy(timeoutMs = 3000): Promise<PsyProvider> {
   });
 }
 
+export async function approvedAccounts(provider: PsyProvider): Promise<PsyAccount[]> {
+  return normalizeAccounts(await provider.request({ method: "psy_accounts", params: [] }));
+}
+
 export async function connect(): Promise<PsyAccount[]> {
   const psy = await waitForPsy();
-  const result: PsyAccountsResult = await psy.requestAccounts();
-  return normalizeAccounts(result);
+  try {
+    const result: PsyAccountsResult = await psy.requestAccounts();
+    const accounts = normalizeAccounts(result);
+    if (!accounts.length) throw new Error("Psy Wallet returned no approved account.");
+    return accounts;
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== "Approval timed out") throw error;
+    // A late approval can survive the popup response timeout. Query only the
+    // current origin's grant; an empty result still requires explicit consent.
+    const accounts = await approvedAccounts(psy);
+    if (accounts.length) return accounts;
+    throw new Error("Wallet connection approval expired. Select Connect wallet, then approve this site in the Psy Wallet approval window.");
+  }
 }
 
 export async function sendCall(

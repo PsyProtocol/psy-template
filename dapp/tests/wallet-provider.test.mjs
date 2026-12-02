@@ -126,3 +126,31 @@ test("connection requests public accounts only, never sends a transaction", asyn
     assert.equal(requests, 1);
     assert.equal(sends, 0);
   }));
+
+test("page restore reads only the current origin's approved accounts", async () => {
+  const rpc = [];
+  const provider = { request: async (message) => { rpc.push(message); return []; } };
+  assert.deepEqual(await bridge.approvedAccounts(provider), []);
+  assert.deepEqual(rpc, [{ method: "psy_accounts", params: [] }]);
+});
+
+test("a connection timeout reconciles an existing grant without another prompt", async () =>
+  fakeWindow(async ({ win }) => {
+    const methods = [];
+    win.psy = {
+      requestAccounts: async () => { methods.push("prompt"); throw Error("Approval timed out"); },
+      request: async ({ method }) => { methods.push(method); return ["trader"]; },
+    };
+    assert.deepEqual(await bridge.connect(), ["trader"]);
+    assert.deepEqual(methods, ["prompt", "psy_accounts"]);
+    win.psy.request = async () => [];
+    await assert.rejects(bridge.connect(), /approval expired/);
+  }));
+
+test("empty approval and explicit rejection never restore another account", async () =>
+  fakeWindow(async ({ win }) => {
+    win.psy = { requestAccounts: async () => [], request: async () => assert.fail("unexpected read") };
+    await assert.rejects(bridge.connect(), /no approved account/);
+    win.psy.requestAccounts = async () => { throw Error("User rejected request"); };
+    await assert.rejects(bridge.connect(), /User rejected request/);
+  }));

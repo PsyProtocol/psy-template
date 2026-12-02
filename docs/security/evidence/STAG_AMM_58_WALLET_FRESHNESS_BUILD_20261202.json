@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "sdk": {
+    "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+    "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+    "distributionFiles": 472,
+    "installedPackageVerified": true,
+    "financialAuthorization": false,
+    "sdkBranch": "mainnet-beta",
+    "sourceManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467"
+  },
+  "version": "0.4.25",
+  "nodeVersion": "24.22.1",
+  "manifestSha256": "626f93a782cd14393f99e5df2c20fdfaa812d7c532b63b0fbfaf47c2c9990a6c",
+  "verifierWasmSha256": "31bd38d1cb7121b8c3267c6e09ee13178dbd65fba962c3bad7965c0d2708efed",
+  "verifierPackSha256": "1ee80a38e2526add5b2814747f734c668105c327431c2a8f592b9d04f9216d40",
+  "scopedRegistry": [
+    "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547"
+  ],
+  "scopeBundleSha256": "b17552d2cff05009b197a217d358a92130d12b257f59f0beae6253066bb244a9",
+  "sourceSha256": "2a294e55d4e33169456c4cf6301a436152a71ba4e40c7a6faca09ae3e4db2d58",
+  "extensionFileCount": 30,
+  "inventorySha256": "47a352539613cb419c237d3270645fde3872f800aa94073375858d1b048aff31",
+  "inventoryFormat": "SHA256 hex, two ASCII spaces, relative POSIX path, LF; sorted by relative path",
+  "transportChunk": "index.js-R7ZR1UOm.js",
+  "transportChunkSha256": "9dac840a646a6d41830ebb334a298403ea44cfbd57815d6f0383f596b223699b",
+  "byteIdenticalDistWithLocalNode2420": true,
+  "financialOperations": 0,
+  "installed": false,
+  "browserAcceptance": false,
+  "offlineWalletRegression": {
+    "files": 4,
+    "initialPass": 14,
+    "initialFail": 1,
+    "cause": "Legacy fixture inventory compared against installed scoped application files.",
+    "correction": "Only the isolated test now reads the installed scoped inventory/bundle to check the installed files; historical protocol fixture remains unchanged. No package or shipping code changed.",
+    "finalPass": 15,
+    "finalFail": 0,
+    "intermediatePass": 14,
+    "intermediateFail": 1,
+    "intermediateCause": "A separate historical domain test needs its original historical SDK digest. Scoped inventory imports now apply only to the installed-file integrity case."
+  }
+}

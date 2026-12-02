@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  approvedAccounts,
   connect,
   waitForPsy,
   PsyWalletNotInstalledError,
@@ -15,12 +16,14 @@ export function usePsy() {
   const [error, setError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const busy = useRef(false);
+  const accountRevision = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
     let provider: PsyProvider | undefined;
     const onAccounts = (accounts: unknown) => {
       if (cancelled) return;
+      accountRevision.current++;
       try {
         setAccount(normalizeAccounts(accounts)[0] ?? null);
       } catch {
@@ -34,6 +37,15 @@ export function usePsy() {
         setStatus("available");
         provider = p;
         p.on("accountsChanged", onAccounts);
+        if (busy.current) return;
+        const revision = accountRevision.current;
+        void approvedAccounts(p).then((accounts) => {
+          if (!cancelled && accountRevision.current === revision) {
+            setAccount(accounts[0] ?? null);
+          }
+        }).catch(() => {
+          // Provider discovery still allows a user-initiated connection.
+        });
       })
       .catch((e) => {
         if (cancelled) return;
@@ -52,13 +64,16 @@ export function usePsy() {
   const doConnect = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    const revision = ++accountRevision.current;
     setConnecting(true);
     setError(null);
     try {
       const accounts = await connect();
-      setAccount(accounts[0] ?? null);
+      if (accountRevision.current === revision) setAccount(accounts[0] ?? null);
     } catch (e) {
-      setError((e as Error).message);
+      if (accountRevision.current === revision) {
+        setError(e instanceof Error ? e.message : "Wallet connection failed");
+      }
     } finally {
       busy.current = false;
       setConnecting(false);
