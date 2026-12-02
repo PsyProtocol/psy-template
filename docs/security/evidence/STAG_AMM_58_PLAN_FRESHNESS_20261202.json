@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-02T14:49:09.909Z",
+  "finishedAt": "2026-12-02T14:49:36.217Z",
+  "network": "testnet",
+  "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "marketId": 58,
+  "vaultId": 570752,
+  "userId": 1136000,
+  "snapshot": {
+    "checkpoint": 290609,
+    "orderNonce": "3",
+    "consumed": "3"
+  },
+  "request": {
+    "kind": "close",
+    "marketId": 58,
+    "userId": 1136000,
+    "recipientId": 1136000,
+    "amountA": "",
+    "amountB": "",
+    "assetIn": 56,
+    "slippageBps": 50,
+    "validForCheckpoints": 16,
+    "feeCap": "2"
+  },
+  "finalHeadReads": [
+    {
+      "endpoint": "realm1-stg.psy-protocol.xyz",
+      "checkpoint": 292968
+    },
+    {
+      "endpoint": "realm0-stg.psy-protocol.xyz",
+      "checkpoint": 290609
+    },
+    {
+      "endpoint": "coordinator-stg.psy-protocol.xyz",
+      "checkpoint": 292968
+    }
+  ],
+  "responses": [
+    {
+      "route": "/v1/snapshot",
+      "status": 200
+    },
+    {
+      "route": "/v1/plan",
+      "status": 409
+    }
+  ],
+  "plan": {
+    "error": "The shared market snapshot is outside the current checkpoint window. Refresh once the network can provide a current shared checkpoint."
+  },
+  "recordsInNewDirectory": 0,
+  "financialOperations": 0,
+  "scope": "Read-only staging RPC via the production public gateway and client. No proof, signature, broadcast, receipt, or finality verification."
+}

@@ -12,3 +12,26 @@ export async function checkpointHeads(realms,rpc,{onRecovery=()=>{}}={}){
   }
  }
 }
+
+function isCheckpoint(value) {
+  return Number.isSafeInteger(value) && value > 0 && value < 2 ** 32;
+}
+
+// State proofs use historical roots. Planning and dispatch also need to know
+// whether the signed checkpoint window is still open on every live endpoint.
+export async function currentCheckpointWindow(state, start, end) {
+  if (!isCheckpoint(start) || !isCheckpoint(end) || start > end) {
+    throw new Error("Invalid checkpoint window");
+  }
+  const realms = state.network.realm_configs;
+  if (!Array.isArray(realms) || realms.length === 0 || !state.coordinator) {
+    throw new Error("Missing checkpoint endpoint configuration");
+  }
+  const [realmHeads, coordinatorHead] = await Promise.all([
+    checkpointHeads(realms, state.rpc),
+    state.rpc(state.coordinator, "psy_get_latest_l2_block_state", {}),
+  ]);
+  const heights = [...realmHeads, coordinatorHead].map((head) => head?.checkpoint_id);
+  if (!heights.every(isCheckpoint)) throw new Error("Invalid observed checkpoint");
+  return heights.every((height) => height >= start && height <= end);
+}

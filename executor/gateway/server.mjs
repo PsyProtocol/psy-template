@@ -92,6 +92,7 @@ export function createPublicGateway({
       send(200, await adapter[methods[route]](input));
     } catch (error) {
       const notReady = {
+        AMM_PLAN_WINDOW: "The shared market snapshot is outside the current checkpoint window. Refresh once the network can provide a current shared checkpoint.",
         ACCOUNT_NOT_ACTIVE: "This account has no active state at the observed checkpoint. Registration alone does not establish spendable funds. No financial action was submitted.",
         TOKEN_NOT_READY: "Reviewed token metadata is not finalized or differs from the pinned values. Market actions remain disabled. No financial action was submitted.",
       };

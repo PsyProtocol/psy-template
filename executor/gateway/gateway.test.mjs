@@ -83,6 +83,59 @@ test("real gateway adapter + HTTP + browser client computes the same exact unsig
   );
   await assert.rejects(client.submit(), /No financial submission/);
 });
+test("AMM planning requires the final realm and coordinator heads inside the original window", async (t) => {
+  const f = await fixture(t);
+  const state = fakePublicState(f.loaded, f.s);
+  const plans = join(f.dir, "plans");
+  const originalRpc = state.rpc;
+  const heads = new Map([
+    [state.network.realm_configs[0].rpc_url[0], 1000],
+    ["https://second-realm.invalid", 1000],
+    [state.coordinator, 1000],
+  ]);
+  state.network.realm_configs.push({ id: 1, rpc_url: ["https://second-realm.invalid"] });
+  let headReads = 0;
+  state.rpc = async (url, method, ...args) => {
+    if (method !== "psy_get_latest_l2_block_state") return originalRpc(url, method, ...args);
+    headReads++;
+    assert.ok(heads.has(url));
+    const value = heads.get(url);
+    if (value instanceof Error) throw value;
+    return { checkpoint_id: value };
+  };
+  const adapter = await createGatewayAdapter(f.loaded, {
+    readState: async () => state, planDirectory: plans, now: () => NOW,
+  });
+  const input = swapRequest();
+  const end = state.checkpoint + input.validForCheckpoints;
+  for (const url of heads.keys()) {
+    heads.set(url, end + 1);
+    assert.equal((await adapter.snapshot({ marketId: input.marketId, userId: input.userId })).checkpoint, 1000);
+    await assert.rejects(adapter.plan(input), { code: "AMM_PLAN_WINDOW" });
+    heads.set(url, end);
+  }
+  assert.equal(headReads, 9);
+  heads.set(state.coordinator, end + 1);
+  const base = await serverFor(t, adapter);
+  const response = await fetch(base + "/v1/plan", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input),
+  });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /current checkpoint window/);
+  await assert.rejects(readdir(plans), { code: "ENOENT" });
+  heads.set(state.coordinator, 999);
+  await assert.rejects(adapter.plan(input), { code: "AMM_PLAN_WINDOW" });
+  heads.set(state.coordinator, null);
+  await assert.rejects(adapter.plan(input), /Invalid observed checkpoint/);
+  heads.set(state.coordinator, new ReadUnavailable("simulated coordinator timeout"));
+  await assert.rejects(adapter.plan(input), ReadUnavailable);
+  await assert.rejects(readdir(plans), { code: "ENOENT" });
+  heads.set(state.coordinator, end);
+  const record = await adapter.plan(input);
+  assert.equal(record.plan.startCheckpoint, state.checkpoint);
+  assert.equal(record.plan.validUntilCheckpoint, end);
+  assert.deepEqual(await readdir(plans), [record.recordId + ".json"]);
+});
 test("network, code/layout, key mapping and immutable metadata drift fail before planning", async (t) => {
   const f = await fixture(t);
   for (const mutate of [

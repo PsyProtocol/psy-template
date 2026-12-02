@@ -226,6 +226,7 @@ export function fakePublicState(loaded, snapshot) {
       realm_configs: [{ id: 0, rpc_url: ["https://example.invalid"] }],
     },
     checkpoint: snapshot.checkpoint,
+    coordinator: "https://coordinator.invalid",
     contractLeaf: async (id) => {
       const d = m.dependencies.find((d) => d.contract.contractId === id);
       return {
@@ -238,13 +239,15 @@ export function fakePublicState(loaded, snapshot) {
       };
     },
     userIds: async () => [m.vaultId],
-    rpc: async (_url, method) =>
-      method === "psy_get_user_leaf_data"
+    rpc: async (_url, method) => {
+      if (method === "psy_get_latest_l2_block_state") return { checkpoint_id: snapshot.checkpoint };
+      return method === "psy_get_user_leaf_data"
         ? {
             public_key: snapshot.user.publicKeyHash,
             nonce: BigInt(snapshot.user.nonce),
           }
-        : snapshot.user.leafHash,
+        : snapshot.user.leafHash;
+    },
     slot: async (u, c, o) => {
       const v = slots.get(u + ":" + c + ":" + o);
       if (v === undefined) throw Error("Undefined synthetic state slot");

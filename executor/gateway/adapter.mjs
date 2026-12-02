@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { createReadinessReader } from "./readiness.mjs";
 import { boundedPublicFetch } from "./boundedFetch.mjs";
 import { publicState } from "../publicState.mjs";
+import { currentCheckpointWindow } from "../checkpointHeads.mjs";
 import { receiptReader } from "../chainReceipts.mjs";
 import { captureInputs } from "../submissionGuard.mjs";
 import { validateU124TokenAbi } from "../u124Abi.mjs";
@@ -249,7 +250,7 @@ export async function createGatewayAdapter(
       writeBoundary: WRITE_BOUNDARY,
     };
   };
-  async function snapshot({ marketId, userId }) {
+  async function observe({ marketId, userId }) {
     exactFields(arguments[0], ["marketId", "userId"]);
     id(userId);
     const m = marketFor(registry, marketId);
@@ -437,7 +438,7 @@ export async function createGatewayAdapter(
       )
     ).flat();
     await current();
-    return {
+    const snapshot = {
       schema: 2,
       registryHash: c.registrySha256,
       network: registry.network,
@@ -473,9 +474,10 @@ export async function createGatewayAdapter(
         nativeClaimable: String(nativeSent - nativeClaimed),
       },
     };
+    return { snapshot, state: s };
   }
   const plan = async (request) => {
-    const observed = await snapshot({
+    const { snapshot: observed, state } = await observe({
       marketId: request.marketId,
       userId: request.userId,
     });
@@ -483,6 +485,11 @@ export async function createGatewayAdapter(
       now: now(),
       registryHash: c.registrySha256,
     });
+    // State roots use a shared historical checkpoint. Check expiry against
+    // every current head after the state reads, before publishing the plan.
+    if (!(await currentCheckpointWindow(state, plan.startCheckpoint, plan.validUntilCheckpoint))) {
+      throw Object.assign(Error("Current checkpoint outside the AMM plan window"), { code: "AMM_PLAN_WINDOW" });
+    }
     const record = { schema: 1, request, snapshot: observed, plan },
       recordId = sha(canonical(record));
     await persistUnsigned(record, recordId);
@@ -509,7 +516,7 @@ export async function createGatewayAdapter(
   return {
     readiness,
     status,
-    snapshot,
+    snapshot: async (input) => (await observe(input)).snapshot,
     plan,
     receipt,
     ...(positionSnapshot ? { positionSnapshot } : {}),
