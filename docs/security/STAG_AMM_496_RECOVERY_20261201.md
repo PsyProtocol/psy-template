@@ -132,3 +132,19 @@ did not read the single-market staging registry as a dual-registry fixture.
 The verification and transaction sources were not changed for this build.
 See the [recovery report](evidence/STAG_FROZEN_BROWSER_SDK_RECOVERED_20261202.json).
 Extension loading and live transactions remain pending.
+
+### Staging wallet version and browser acceptance, December 2
+
+The local staging distribution archive declares version 0.4.45. The reviewed
+AMM 58 unpacked candidate declares 0.4.25. Its JavaScript includes the
+market preparation entry point, verifier asset reference and vault 570752.
+A literal search of the 0.4.45 archive's JavaScript did not find those three
+markers. Compatibility of that distribution with this flow is unverified.
+The dedicated extension manager still showed an empty extension list.
+No wallet close, order, settlement or claim was submitted in this check.
+
+The approval policy, chain guard, exact transport, commitment recovery and
+vendor reproducibility suites reported 33 passing and one skipped case.
+The skipped case exercises a preserved complete UPS fixture. These results
+cover local regression checks only. Browser approval and chain receipts
+remain outstanding.
