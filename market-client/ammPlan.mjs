@@ -178,6 +178,28 @@ export function validateSnapshot(
   }
   return m;
 }
+// Settlement advances the vault's consumed nonce. The owner's slot remains
+// populated until closure, and pending outputs can still be claimed.
+export function ammOrderRequestBlocker(snapshot, vaultId, kind) {
+  const { order, lifecycle, queue } = snapshot;
+  if (order.kind === "0" || order.pool !== String(vaultId))
+    return "No matching active swap/add/remove order";
+  if (BigInt(lifecycle.consumed) >= BigInt(order.nonce))
+    return "This vault has already processed the order";
+  if (order.cancelled === "1")
+    return "Cancellation already requested; reconcile the original order";
+  if (kind === "cancel") return null;
+  ok(kind === "admit", "Unsupported order request");
+  if (!queue) return "Selected-order AMM does not use queue consent";
+  if (queue.phase !== "1" || BigInt(queue.count) >= 4n || Number(queue.cutoff) < snapshot.checkpoint)
+    return "Queue cannot accept this order";
+  if (Number(order.deadline) < Number(queue.cutoff))
+    return "Order expires before queue cutoff";
+  if (order.admission_epoch === queue.epoch && order.admission_nonce === order.nonce)
+    return "Already consented; reconcile admission instead of reauthorizing";
+  return null;
+}
+
 export function buildAmmPlan(
   snapshot,
   request,
@@ -508,28 +530,11 @@ export function buildAmmPlan(
       next =
         "Verify the exact receipt and fresh token balance. An Outbox delta is not spendable until claimed.";
     } else {
-      ok(
-        ["1", "2", "3"].includes(order.kind) &&
-          order.pool === String(m.vaultId),
-        "No matching active swap/add/remove order",
-      );
+      if (kind === "admit" || kind === "cancel") {
+        const blocker = ammOrderRequestBlocker(snapshot, m.vaultId, kind);
+        ok(blocker === null, blocker);
+      }
       if (kind === "admit") {
-        ok(
-          order.cancelled === "0" &&
-            snapshot.queue.phase === "1" &&
-            BigInt(snapshot.queue.count) < 4n &&
-            Number(snapshot.queue.cutoff) >= snapshot.checkpoint,
-          "Queue cannot accept this order",
-        );
-        ok(
-          Number(order.deadline) >= Number(snapshot.queue.cutoff),
-          "Order expires before queue cutoff",
-        );
-        ok(
-          order.admission_epoch !== snapshot.queue.epoch ||
-            order.admission_nonce !== order.nonce,
-          "Already consented; reconcile admission instead of reauthorizing",
-        );
         calls.push(
           market("request_admission", [
             BigInt(snapshot.queue.epoch),
@@ -539,14 +544,14 @@ export function buildAmmPlan(
         next =
           "Executor must admit this exact owner/nonce, then seal and settle the full accepted queue. Consent alone is not admission.";
       } else if (kind === "cancel") {
-        ok(
-          order.cancelled === "0",
-          "Cancellation already requested; reconcile the original order",
-        );
         calls.push(market("request_cancel"));
         next =
           "Cancellation is a request, not immediate withdrawal. Await original batch outcome or lawful epoch closure; claim actual remaining assets.";
       } else {
+        ok(
+          order.kind !== "0" && order.pool === String(m.vaultId),
+          "No matching active swap/add/remove order",
+        );
         ok(
           outstanding(a) === 0n &&
             outstanding(b) === 0n &&

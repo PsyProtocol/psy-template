@@ -172,7 +172,11 @@ export function ObservedAccount({
             ["recover", "Prepare funding recovery"],
             ["close", "Prepare order closure"],
           ] as const
-        ).filter(([kind]) => view.queue || (kind !== "admit" && kind !== "release")).map(([kind, label]) => (
+        ).filter(([kind]) => {
+          if (kind === "cancel") return view.order.canRequestCancellation;
+          if (kind === "admit") return view.order.canRequestAdmission;
+          return kind !== "release" || view.queue !== null;
+        }).map(([kind, label]) => (
           <button
             key={kind}
             className="secondary-button"

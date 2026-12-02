@@ -1,0 +1,30 @@
+{
+  "scope": "Isolated offline production-mode UI build. No profile, served site or financial request changed during this build.",
+  "registrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "marketId": 58,
+  "vaultId": 570752,
+  "nodeVersion": "24.20.0",
+  "typecheckPassed": true,
+  "inputs": {
+    "dapp/src/hooks/usePsy.ts": "311d6e8a9dd0ff8fbcdb54081b4d2be54a4235ffed770e8ee45bd7b39df241fe",
+    "dapp/src/markets/ObservedAccount.tsx": "2f11ad16ae013faac930f99b3b7bcf2aaf5a8b19a74c06a059754a10ba45ced4",
+    "market-client/accountProjection.mjs": "89eb0f47e153724634482229237cc3fcbfe72dc9456d5c9b94a2ead52d9228ea",
+    "market-client/ammPlan.mjs": "01db69481c55dbf404c1b6ba3dfe13e66558773ddbc6ac39f8436fa73127ca92"
+  },
+  "outputs": {
+    "index.html": "9bba15c08ac853a6be56e795c822bc63149d79efe768b2e233d9b3e125ec58c0",
+    "assets/MarketActionPlan-M6ZwdLo-.js": "683924016f63a9d99c0841da8037e3104717f961f21c295121bfff51be15a0f5",
+    "assets/index-BCIeHKyO.js": "e77e8bc4187e6c010cc17bbab8209afeec4025062da92aaab308de448fb6b3cd"
+  },
+  "focusedRegressions": {
+    "files": [
+      "market-client/ammPlan.test.mjs",
+      "market-client/accountProjection.test.mjs",
+      "dapp/tests/wallet-provider.test.mjs",
+      "dapp/tests/wallet-connection.test.mjs"
+    ],
+    "pass": 34,
+    "fail": 0
+  },
+  "realBrowserTrade": false
+}

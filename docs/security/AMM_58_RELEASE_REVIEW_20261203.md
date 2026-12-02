@@ -20,6 +20,12 @@ The dedicated profile loaded the reviewed candidate under its existing extension
 
 The acceptance budget covers a maximum of one new swap of 1 QA A, six UPS and 18 test PSY in network fees. It includes closure of order 3, a bounded new sponsorship if required, and an ordinary wallet claim. Each unknown outcome is reconciled under its original identity. Remaining evidence includes the browser-approved close, order, settlement, claim and balance delta from the new journey. [Budget and stop conditions](evidence/STAG_AMM_58_BROWSER_JOURNEY_BUDGET_20261203.json)
 
+## Processed orders in the AMM client
+
+The wallet account retained swap order 3 after settlement. The original client could still offer a fee-bearing cancellation because the owner record remains populated until explicit closure. The planner and account view now compare the order nonce with the vault's consumed cursor before offering cancellation or admission. A public staging check read both as 3 at checkpoint 293839. The gateway refused the redundant request before writing a plan. The same account remained eligible for `close_swap_0`. Claim availability continues to depend on the exact outstanding Outbox balance. [Staging observation](evidence/STAG_AMM_58_CONSUMED_ORDER_20261203.json)
+
+The dapp also clears its connection timeout message when the provider delivers a valid late account grant. Empty and malformed responses leave the account disconnected. A fresh scoped UI build passed type checking and 34 focused regressions for the planner, account projection, provider and connection lifecycle. The build has the registry for AMM 58. The browser profile still needs the live transaction acceptance described above. [UI build and digests](evidence/STAG_AMM_58_ORDER_ACTION_UI_BUILD_20261203.json)
+
 ## Regressions
 
 The local Node 24.20 run passed the 96 selected Executor, exact receipt, gateway and plan cases with the provisional Executor fixture. The release build and gateway run with the allocated AMM fixture passed 19 cases, some of which overlap. The two fixture directories serve different asset identities. Earlier local invocations selected the wrong fixture or the default runtime without the required Web Crypto global. The final runs used the existing supported runtime and the fixtures named below.

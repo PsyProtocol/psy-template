@@ -1,0 +1,24 @@
+{
+  "scope": "Public staging snapshot and a separate public gateway cancellation plan attempt. No financial writes or wallet prompts.",
+  "observedAt": "2026-12-02T17:15:49.473Z",
+  "marketId": 58,
+  "vaultId": 570752,
+  "userId": 1136000,
+  "checkpoint": 293839,
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "orderNonce": "3",
+  "consumed": "3",
+  "recordedCancellation": "0",
+  "cancellationAvailable": false,
+  "gatewayRefusal": "This vault has already processed the order",
+  "permittedCloseCalls": [
+    {
+      "contract_id": "58",
+      "method_name": "close_swap_0",
+      "inputs": []
+    }
+  ],
+  "publicPlanRecords": 0,
+  "signatures": 0,
+  "broadcasts": 0
+}

@@ -25,7 +25,9 @@ export function usePsy() {
       if (cancelled) return;
       accountRevision.current++;
       try {
-        setAccount(normalizeAccounts(accounts)[0] ?? null);
+        const approved = normalizeAccounts(accounts)[0] ?? null;
+        setAccount(approved);
+        if (approved) setError(null);
       } catch {
         setAccount(null);
         setError("Invalid wallet account update. Reconnect your wallet.");

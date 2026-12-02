@@ -1,6 +1,6 @@
 // Readonly account presentation. Never infer a fill/refund from consumed alone,
 // sum the same wallet balance across pools, or treat an Outbox as spendable.
-import { validateSnapshot, marketFor } from "./ammPlan.mjs";
+import { validateSnapshot, ammOrderRequestBlocker } from "./ammPlan.mjs";
 import { canonical, requireThat as ok } from "./protocol.mjs";
 import { formatUnits } from "../token/wide/arithmetic.mjs";
 export function projectAmmAccount(
@@ -58,6 +58,8 @@ export function projectAmmAccount(
         state,
         nonce: order.nonce,
         pool: order.pool,
+        canRequestCancellation: ammOrderRequestBlocker(snapshot, m.vaultId, "cancel") === null,
+        canRequestAdmission: ammOrderRequestBlocker(snapshot, m.vaultId, "admit") === null,
         consentEpoch: selected ? null : order.admission_epoch,
       },
       ...(selected ? { assetAdministrationReady: snapshot.assets.every(asset => asset.administrationRenounced === true) } : {}),

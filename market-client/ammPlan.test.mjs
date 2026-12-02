@@ -1,4 +1,5 @@
 import test from "node:test";
+import { projectAmmAccount, makeAccountAction } from "./accountProjection.mjs";
 import assert from "node:assert/strict";
 import { buildAmmPlan } from "./ammPlan.mjs";
 import { MAX_AMOUNT, RADIX, formatUnits } from "../token/wide/arithmetic.mjs";
@@ -314,3 +315,45 @@ test("explicit selection plans a funded swap without queue consent and rejects i
   assert.throws(() => build({...s, lifecycle: {...s.lifecycle, batchPhase: "1"}}), /not ready/);
   assert.throws(() => build(s, {...swapRequest(), kind: "admit"}), /does not use queue consent/);
 });
+
+for (const selected of [false, true]) {
+  test(`${selected ? "selected" : "queued"} AMM blocks repeated order requests and retains claims and closure`, () => {
+    const marketRegistry = structuredClone(registry);
+    const market = marketRegistry.markets[0];
+    const s = make();
+    if (selected) {
+      market.admissionMode = "explicit-selected-orders-v1";
+      s.queue = null;
+      for (const token of s.assets) token.administrationRenounced = true;
+      for (const key of ["admission_epoch", "admission_cutoff", "admission_nonce"]) delete s.order[key];
+    }
+    const view = () => projectAmmAccount(s, marketRegistry, registryHash, NOW).order;
+    const build = (kind, asset = s.assets[0]) => buildAmmPlan(s,
+      makeAccountAction(s, kind, asset.contractId), marketRegistry, { now: NOW, registryHash });
+
+    Object.assign(s.order, { kind: "1", side: "0", pool: String(market.vaultId), nonce: "2", deadline: "1100" });
+    s.lifecycle.consumed = "1";
+    assert.equal(view().canRequestCancellation, true);
+    assert.equal(build("cancel").calls[0].method_name, "request_cancel");
+    assert.equal(view().canRequestAdmission, !selected);
+    if (!selected) assert.equal(build("admit").calls[0].method_name, "request_admission");
+
+    s.order.cancelled = "1";
+    assert.equal(view().canRequestCancellation, false);
+    assert.equal(view().canRequestAdmission, false);
+    assert.throws(() => build("cancel"), /Cancellation already requested/);
+    if (!selected) assert.throws(() => build("admit"), /Cancellation already requested/);
+    s.order.cancelled = "0";
+
+    s.assets[1].claimableFromVault = "17";
+    for (const consumed of ["2", "3"]) {
+      s.lifecycle.consumed = consumed;
+      assert.equal(view().canRequestCancellation, false);
+      assert.equal(view().canRequestAdmission, false);
+      assert.throws(() => build("cancel"), /already processed/);
+      if (!selected) assert.throws(() => build("admit"), /already processed/);
+      assert.equal(build("claim", s.assets[1]).calls[0].method_name, "claim");
+      assert.equal(build("close").calls[0].method_name, "close_swap_0");
+    }
+  });
+}
