@@ -148,3 +148,11 @@ vendor reproducibility suites reported 33 passing and one skipped case.
 The skipped case exercises a preserved complete UPS fixture. These results
 cover local regression checks only. Browser approval and chain receipts
 remain outstanding.
+
+The AMM 58 browser acceptance retry restored the reviewed local UI and
+read-only gateway. The staging snapshot at checkpoint 290585 returned
+wallet 1136000's swap order nonce 3, vault 570752 and deadline 288722.
+The same-origin UI proxy subsequently returned consumed marker 3 and batch
+phase 3 at checkpoint 290591. The dedicated browser's extension list was
+empty. A UI tab reload also timed out after 15 seconds. The wallet close,
+new order, settlement and claim were not broadcast in this retry.
