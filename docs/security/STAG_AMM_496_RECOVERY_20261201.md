@@ -176,3 +176,13 @@ type dialog. The public key hash matched the recorded trader registration.
 The ordinary wallet then displayed Psy-01136000 and its Add Password dialog.
 The dapp requested a connection and remained pending during observation.
 No new order, close, settlement or claim receipt was produced.
+
+The dapp reported "Approval timed out" for the previous connection attempt.
+The dedicated extension continued to display Psy-01136000 and Add Password.
+At observed checkpoint 290609 the reviewed gateway rejected a diagnostic
+close plan with amount strings "0". With both unused amounts empty, the
+production client independently recomputed unsigned plan
+fb11099f07b55fc4b4c9326bf1cc0d3cc74e8e5b3864069083492691a51a2cf9.
+Its only call was contract 58, close_swap_0, with no arguments. The fee
+ceiling was 2 test PSY, not a measured fee. This read did not establish
+checkpoint advancement. No UPS was signed or broadcast by this check.
