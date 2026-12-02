@@ -169,3 +169,10 @@ screen (Create new wallet / Import existing wallet). The market page still
 showed Connecting. The dedicated profile therefore requires provisioning
 of the existing QA identity before it can approve a connection. No
 wallet was created or imported and no financial request was issued.
+
+The dedicated Psy 0.4.25 extension restored the existing trader via its
+private-key import form after the JSON file read stalled before the account
+type dialog. The public key hash matched the recorded trader registration.
+The ordinary wallet then displayed Psy-01136000 and its Add Password dialog.
+The dapp requested a connection and remained pending during observation.
+No new order, close, settlement or claim receipt was produced.
