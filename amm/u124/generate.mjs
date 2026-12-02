@@ -6,26 +6,155 @@ const F=1000100000;
 const prefix=`pub native_view: ContractStateArray<33554453, Felt>,\npub wide_outbox: ContractStateArray<16777216, WideOutbox>,\npub reserved_view: ContractStateArray<1073741904, Felt>,`;
 const arrays=`pub consumed: ContractStateArray<16777216, Felt>,\npub settled_fee: ContractStateArray<16777216, Felt>,\npub settled_a: ContractStateArray<16777216, [Felt; 2]>,\npub settled_b: ContractStateArray<16777216, [Felt; 2]>,`;
 const order=`pub kind: Felt, pub pool: Felt, pub side: Felt, pub deadline: Felt, pub nonce: Felt,\npub x: [Felt; 2], pub y: [Felt; 2], pub z: [Felt; 2],`;
-function read(d,expr){const v=d.name('read');d.emit(`let ${v} = ${expr};`);return v;}
-const own=(d,f)=>read(d,`self.${f}`);
-const remote=(d,u,f)=>read(d,`ctx.users[${u}].contract_state::<Self::ABI>(ctx.contract_id).${f}`);
-function id(d,x){d.range(x,24);d.emit(`require(${x} != 0 && ${x} != ctx.user_id, "invalid peer");`);}
-function fee(d,u){const sent=read(d,`ctx.users[${u}].contract_state::<Self::ABI>(0).native_view[3 + 2 * ctx.user_id]`),old=own(d,`settled_fee[${u}]`);d.range(sent,62);d.range(old,62);d.emit(`require(${sent} == ${old} + ${F}, "fee deposit mismatch");\nself.settled_fee[${u}] = ${sent};`);}
-function paid(d,c,u,which,amount){const sent=read(d,`ctx.users[${u}].contract_state::<Self::ABI>(${which==='a'?c.assetA:c.assetB}).wide_outbox[ctx.user_id].sent`),old=own(d,`settled_${which}[${u}]`),delta=d.sub(sent,old);d.emit(`require(${d.eq(delta,amount)}, "asset deposit mismatch");\nself.settled_${which}[${u}] = ${sent};`);}
-function guard(d,u,kind,nonce,live=true){id(d,u);d.range(nonce,62);d.emit(`require(${remote(d,u,'kind')} == ${kind} && ${remote(d,u,'pool')} == ctx.user_id, "wrong order");`);const n=remote(d,u,'nonce'),used=own(d,`consumed[${u}]`),lt=d.lessLimb(used,nonce);d.emit(`require(${n} == ${nonce} && ${lt}, "order consumed");`);if(live){const deadline=remote(d,u,'deadline');d.range(deadline,32);d.emit(`require(ctx.checkpoint_id <= ${deadline}, "order expired");`);} }
-function finish(d,u,n){d.emit(`self.consumed[${u}] = ${n};`);}
-function open(d,kind){id(d,'pool');d.range('nonce',62);d.range('deadline',32);const last=own(d,'nonce'),lt=d.lessLimb(last,'nonce');d.emit(`require(self.kind == 0 && ${lt} && deadline >= ctx.checkpoint_id, "invalid new order");\nself.kind = ${kind}; self.pool = pool; self.nonce = nonce; self.deadline = deadline;`);}
-function amountMatch(d,u,f,a){const v=remote(d,u,f);d.pair(v);d.emit(`require(${d.eq(v,a)}, "signed amount mismatch");`);}
-function method(name,params,body){const d=new IntegerDsl();d.range('ctx.checkpoint_id',32);body(d);return `#[contract_method]\npub fn ${name}(&mut self, ctx: &mut ChainContext${params?', '+params:''}) {\n${d.text()}\n}`;}
-function close(d,c,kind,side,whiches){d.emit(`require(self.kind == ${kind}${side===null?'':` && self.side == ${side}`}, "wrong order type");`);const p=own(d,'pool');id(d,p);const sent=read(d,`ctx.users[ctx.user_id].contract_state::<Self::ABI>(0).native_view[3 + 2 * ${p}]`),cursor=remote(d,p,'settled_fee[ctx.user_id]');d.range(sent,62);d.range(cursor,62);d.emit(`require(${sent} == ${cursor}, "unsettled fee");`);for(const which of whiches){const asset=which==='a'?c.assetA:c.assetB,sent=read(d,`ctx.users[ctx.user_id].contract_state::<Self::ABI>(${asset}).wide_outbox[${p}].sent`),v=remote(d,p,`settled_${which}[ctx.user_id]`);d.pair(sent);d.pair(v);d.emit(`require(${d.eq(sent,v)}, "unsettled asset");`);}d.emit('self.kind = 0;');}
+function read(dsl, expression) {
+  const local = dsl.name('read');
+  dsl.emit(`let ${local} = ${expression};`);
+  return local;
+}
+
+const own = (dsl, field) => read(dsl, `self.${field}`);
+const remote = (dsl, user, field) =>
+  read(dsl, `ctx.users[${user}].contract_state::<Self::ABI>(ctx.contract_id).${field}`);
+
+function id(dsl, peer) {
+  dsl.range(peer, 24);
+  dsl.emit(`require(${peer} != 0 && ${peer} != ctx.user_id, "invalid peer");`);
+}
+
+function fee(dsl, payer) {
+  const sent = read(dsl, `ctx.users[${payer}].contract_state::<Self::ABI>(0).native_view[3 + 2 * ctx.user_id]`);
+  const settled = own(dsl, `settled_fee[${payer}]`);
+  dsl.range(sent, 62);
+  dsl.range(settled, 62);
+  dsl.emit(`require(${sent} == ${settled} + ${F}, "fee deposit mismatch");\nself.settled_fee[${payer}] = ${sent};`);
+}
+
+function paid(dsl, config, payer, side, amount) {
+  const token = side === 'a' ? config.assetA : config.assetB;
+  const sent = read(dsl, `ctx.users[${payer}].contract_state::<Self::ABI>(${token}).wide_outbox[ctx.user_id].sent`);
+  const settled = own(dsl, `settled_${side}[${payer}]`);
+  const deposit = dsl.sub(sent, settled);
+  dsl.emit(`require(${dsl.eq(deposit, amount)}, "asset deposit mismatch");\nself.settled_${side}[${payer}] = ${sent};`);
+}
+
+function guard(dsl, payer, kind, nonce, live = true) {
+  id(dsl, payer);
+  dsl.range(nonce, 62);
+  const orderKind = remote(dsl, payer, 'kind');
+  const pool = remote(dsl, payer, 'pool');
+  dsl.emit(`require(${orderKind} == ${kind} && ${pool} == ctx.user_id, "wrong order");`);
+
+  const orderNonce = remote(dsl, payer, 'nonce');
+  const consumed = own(dsl, `consumed[${payer}]`);
+  const unused = dsl.lessLimb(consumed, nonce);
+  dsl.emit(`require(${orderNonce} == ${nonce} && ${unused}, "order consumed");`);
+  if (live) {
+    const deadline = remote(dsl, payer, 'deadline');
+    dsl.range(deadline, 32);
+    dsl.emit(`require(ctx.checkpoint_id <= ${deadline}, "order expired");`);
+  }
+}
+
+function finish(dsl, payer, nonce) {
+  dsl.emit(`self.consumed[${payer}] = ${nonce};`);
+}
+
+function open(dsl, kind) {
+  id(dsl, 'pool');
+  dsl.range('nonce', 62);
+  dsl.range('deadline', 32);
+  const previousNonce = own(dsl, 'nonce');
+  const increasing = dsl.lessLimb(previousNonce, 'nonce');
+  dsl.emit(`require(self.kind == 0 && ${increasing} && deadline >= ctx.checkpoint_id, "invalid new order");\nself.kind = ${kind}; self.pool = pool; self.nonce = nonce; self.deadline = deadline;`);
+}
+
+function amountMatch(dsl, payer, field, amount) {
+  const signed = remote(dsl, payer, field);
+  dsl.pair(signed);
+  dsl.emit(`require(${dsl.eq(signed, amount)}, "signed amount mismatch");`);
+}
+
+function method(name, params, body) {
+  const dsl = new IntegerDsl();
+  dsl.range('ctx.checkpoint_id', 32);
+  body(dsl);
+  return `#[contract_method]\npub fn ${name}(&mut self, ctx: &mut ChainContext${params ? ', ' + params : ''}) {\n${dsl.text()}\n}`;
+}
+
+function close(dsl, config, kind, side, depositedSides) {
+  const requiredSide = side === null ? '' : ` && self.side == ${side}`;
+  dsl.emit(`require(self.kind == ${kind}${requiredSide}, "wrong order type");`);
+  const pool = own(dsl, 'pool');
+  id(dsl, pool);
+
+  // The user's cumulative outbox must match the vault's settled cursor.
+  const feeSent = read(dsl, `ctx.users[ctx.user_id].contract_state::<Self::ABI>(0).native_view[3 + 2 * ${pool}]`);
+  const feeSettled = remote(dsl, pool, 'settled_fee[ctx.user_id]');
+  dsl.range(feeSent, 62);
+  dsl.range(feeSettled, 62);
+  dsl.emit(`require(${feeSent} == ${feeSettled}, "unsettled fee");`);
+
+  for (const depositSide of depositedSides) {
+    const token = depositSide === 'a' ? config.assetA : config.assetB;
+    const sent = read(dsl, `ctx.users[ctx.user_id].contract_state::<Self::ABI>(${token}).wide_outbox[${pool}].sent`);
+    const settled = remote(dsl, pool, `settled_${depositSide}[ctx.user_id]`);
+    dsl.pair(sent);
+    dsl.pair(settled);
+    dsl.emit(`require(${dsl.eq(sent, settled)}, "unsettled asset");`);
+  }
+  dsl.emit('self.kind = 0;');
+}
 function envelope(name,fields,methods){return `// UNDEPLOYED U124 profile; use the owned build pass, never raw compiler output.\n// Market state and U124 tokens have height 31; PSY fee reads have height 32.\n#[derive(FeltSized)]\npub struct WideOutbox { pub sent: [Felt; 2], pub claimed: [Felt; 2], }\n#[contract]\npub struct ${name} {\n${prefix}\n${fields}\n}\n#[contract_implementation]\nimpl ${name} {\n${methods.join('\n')}\n}\n`;}
 export function generateAmm(c){const m=[];
  m.push(method('noop','',()=>{}));
- m.push(method('open_swap','pool: Felt, side: Felt, amount: [Felt; 2], minimum: [Felt; 2], deadline: Felt, nonce: Felt',d=>{open(d,1);d.nonzero('amount');d.nonzero('minimum');d.emit('require(side == 0 || side == 1, "invalid side"); self.side = side; self.x = amount; self.y = minimum;');}));
+ m.push(method('open_swap', 'pool: Felt, side: Felt, amount: [Felt; 2], minimum: [Felt; 2], deadline: Felt, nonce: Felt', dsl => {
+   open(dsl, 1);
+   dsl.nonzero('amount');
+   dsl.nonzero('minimum');
+   dsl.emit('require(side == 0 || side == 1, "invalid side"); self.side = side; self.x = amount; self.y = minimum;');
+ }));
  m.push(method('open_add','pool: Felt, a: [Felt; 2], b: [Felt; 2], minimum: [Felt; 2], deadline: Felt, nonce: Felt',d=>{open(d,2);for(const x of['a','b','minimum'])d.nonzero(x);d.emit('self.x = a; self.y = b; self.z = minimum;');}));
  m.push(method('open_remove','pool: Felt, shares: [Felt; 2], minimum_a: [Felt; 2], minimum_b: [Felt; 2], deadline: Felt, nonce: Felt',d=>{open(d,3);d.nonzero('shares');d.pair('minimum_a');d.pair('minimum_b');d.emit('self.x = shares; self.y = minimum_a; self.z = minimum_b;');}));
- for(const [name,kind,side,which] of [['close_swap_0',1,0,['a']],['close_swap_1',1,1,['b']],['close_add',2,null,['a','b']],['close_remove',3,null,[]]])m.push(method(name,'',d=>close(d,c,kind,side,which)));
- const swap=(side)=>method(`swap_${side}`,'payer: Felt, amount: [Felt; 2], output: [Felt; 2], nonce: Felt',d=>{guard(d,'payer',1,'nonce');d.nonzero('amount');d.nonzero('output');d.emit(`require(${remote(d,'payer','side')} == ${side}, "wrong side");`);amountMatch(d,'payer','x','amount');const minimum=remote(d,'payer','y');d.emit(`require(${d.le(minimum,'output')}, "slippage");`);const ra=own(d,'reserve_a'),rb=own(d,'reserve_b'),ri=side===0?ra:rb,ro=side===0?rb:ra;d.nonzero(ri);d.nonzero(ro);const eff=d.mul(d.digits('amount'),['9970']),den=d.addDigits(d.mul(d.digits(ri),['10000']),eff),num=d.mul(eff,d.digits(ro));d.floor('output',num,den,'exact swap quote');const ni=d.add(ri,'amount'),no=d.sub(ro,'output');fee(d,'payer');paid(d,c,'payer',side===0?'a':'b','amount');d.emit(`self.reserve_${side===0?'a':'b'} = ${ni}; self.reserve_${side===0?'b':'a'} = ${no};`);finish(d,'payer','nonce');});m.push(swap(0),swap(1));
+ for (const [name, kind, side, deposits] of [
+   ['close_swap_0', 1, 0, ['a']],
+   ['close_swap_1', 1, 1, ['b']],
+   ['close_add', 2, null, ['a', 'b']],
+   ['close_remove', 3, null, []],
+ ]) {
+   m.push(method(name, '', dsl => close(dsl, c, kind, side, deposits)));
+ }
+
+ const swap = side => method(`swap_${side}`, 'payer: Felt, amount: [Felt; 2], output: [Felt; 2], nonce: Felt', dsl => {
+   guard(dsl, 'payer', 1, 'nonce');
+   dsl.nonzero('amount');
+   dsl.nonzero('output');
+   dsl.emit(`require(${remote(dsl, 'payer', 'side')} == ${side}, "wrong side");`);
+   amountMatch(dsl, 'payer', 'x', 'amount');
+   const minimum = remote(dsl, 'payer', 'y');
+   dsl.emit(`require(${dsl.le(minimum, 'output')}, "slippage");`);
+
+   const reserveA = own(dsl, 'reserve_a');
+   const reserveB = own(dsl, 'reserve_b');
+   const [reserveIn, reserveOut, inputSide, outputSide] = side === 0
+     ? [reserveA, reserveB, 'a', 'b']
+     : [reserveB, reserveA, 'b', 'a'];
+   dsl.nonzero(reserveIn);
+   dsl.nonzero(reserveOut);
+
+   // Keep the constant-product quote in integers and round down once.
+   const weightedInput = dsl.mul(dsl.digits('amount'), ['9970']);
+   const denominator = dsl.addDigits(dsl.mul(dsl.digits(reserveIn), ['10000']), weightedInput);
+   const numerator = dsl.mul(weightedInput, dsl.digits(reserveOut));
+   dsl.floor('output', numerator, denominator, 'exact swap quote');
+
+   const nextReserveIn = dsl.add(reserveIn, 'amount');
+   const nextReserveOut = dsl.sub(reserveOut, 'output');
+   fee(dsl, 'payer');
+   paid(dsl, c, 'payer', inputSide, 'amount');
+   dsl.emit(`self.reserve_${inputSide} = ${nextReserveIn}; self.reserve_${outputSide} = ${nextReserveOut};`);
+   finish(dsl, 'payer', 'nonce');
+ });
+ m.push(swap(0), swap(1));
  m.push(method('add_liquidity','payer: Felt, a: [Felt; 2], b: [Felt; 2], minted: [Felt; 2], nonce: Felt',d=>{guard(d,'payer',2,'nonce');for(const v of['a','b','minted'])d.nonzero(v);amountMatch(d,'payer','x','a');amountMatch(d,'payer','y','b');const minimum=remote(d,'payer','z');d.emit(`require(${d.le(minimum,'minted')}, "share slippage");`);const ra=own(d,'reserve_a'),rb=own(d,'reserve_b'),total=own(d,'total_shares');d.pair(total);d.emit(`if ${total}[0] == 0 && ${total}[1] == 0 {\nrequire(${ra}[0] == 0 && ${ra}[1] == 0 && ${rb}[0] == 0 && ${rb}[1] == 0, "initial reserves");`);const gross=d.add('minted',d.constant(1000)),prod=d.product('a','b');d.cmpDigits(d.product(gross,gross),prod,'<=','initial shares too high');const plus=d.addDigits(d.digits(gross),['1']);d.cmpDigits(prod,d.mul(plus,plus),'<','initial shares too low');d.emit(`self.total_shares = ${gross};\n} else {`);d.nonzero(ra);d.nonzero(rb);d.cmpDigits(d.product('a',rb),d.product('b',ra),'==','deposit ratio');d.floor('minted',d.product('a',total),d.digits(ra),'exact shares a');d.floor('minted',d.product('b',total),d.digits(rb),'exact shares b');const nt=d.add(total,'minted');d.emit(`self.total_shares = ${nt};\n}`);const owned=own(d,'shares[payer]'),ns=d.add(owned,'minted'),na=d.add(ra,'a'),nb=d.add(rb,'b');fee(d,'payer');paid(d,c,'payer','a','a');paid(d,c,'payer','b','b');d.emit(`self.shares[payer] = ${ns}; self.reserve_a = ${na}; self.reserve_b = ${nb};`);finish(d,'payer','nonce');}));
  m.push(method('remove_liquidity','payer: Felt, burned: [Felt; 2], a: [Felt; 2], b: [Felt; 2], nonce: Felt',d=>{guard(d,'payer',3,'nonce');for(const v of['burned','a','b'])d.nonzero(v);amountMatch(d,'payer','x','burned');for(const[f,v]of[['y','a'],['z','b']]){const min=remote(d,'payer',f);d.emit(`require(${d.le(min,v)}, "withdrawal slippage");`);}const owned=own(d,'shares[payer]'),total=own(d,'total_shares'),ra=own(d,'reserve_a'),rb=own(d,'reserve_b'),ns=d.sub(owned,'burned'),nt=d.sub(total,'burned');d.emit(`require(${d.le(d.constant(1000),nt)}, "locked shares");`);d.floor('a',d.product('burned',ra),d.digits(total),'exact withdrawal a');d.floor('b',d.product('burned',rb),d.digits(total),'exact withdrawal b');const na=d.sub(ra,'a'),nb=d.sub(rb,'b');fee(d,'payer');d.emit(`self.shares[payer] = ${ns}; self.total_shares = ${nt}; self.reserve_a = ${na}; self.reserve_b = ${nb};`);finish(d,'payer','nonce');}));
  for(const side of[0,1])m.push(method(`refund_swap_${side}`,'payer: Felt, amount: [Felt; 2], nonce: Felt',d=>{guard(d,'payer',1,'nonce',false);d.nonzero('amount');d.emit(`require(${remote(d,'payer','side')} == ${side}, "wrong side");`);amountMatch(d,'payer','x','amount');fee(d,'payer');paid(d,c,'payer',side===0?'a':'b','amount');finish(d,'payer','nonce');}));
