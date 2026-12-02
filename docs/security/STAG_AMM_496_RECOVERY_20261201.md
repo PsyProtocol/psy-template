@@ -156,3 +156,10 @@ The same-origin UI proxy subsequently returned consumed marker 3 and batch
 phase 3 at checkpoint 290591. The dedicated browser's extension list was
 empty. A UI tab reload also timed out after 15 seconds. The wallet close,
 new order, settlement and claim were not broadcast in this retry.
+
+The dedicated extension manager subsequently displayed Psy 0.4.25 enabled.
+After restoring the local UI and reviewed gateway, the swap page exposed
+the Psy provider. One Connect wallet action left the page displaying
+Connecting. No user identity was returned during observation. The gateway
+at checkpoint 290609 returned order nonce 3 and consumed marker 3 for
+wallet 1136000. No close, order, settlement or claim was sent.
