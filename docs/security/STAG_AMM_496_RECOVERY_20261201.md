@@ -163,3 +163,9 @@ the Psy provider. One Connect wallet action left the page displaying
 Connecting. No user identity was returned during observation. The gateway
 at checkpoint 290609 returned order nonce 3 and consumed marker 3 for
 wallet 1136000. No close, order, settlement or claim was sent.
+
+The installed extension's own popup displayed its initial wallet setup
+screen (Create new wallet / Import existing wallet). The market page still
+showed Connecting. The dedicated profile therefore requires provisioning
+of the existing QA identity before it can approve a connection. No
+wallet was created or imported and no financial request was issued.
