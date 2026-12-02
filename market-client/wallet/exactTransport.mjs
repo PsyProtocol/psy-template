@@ -38,13 +38,21 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
     ok(method.startsWith("psy_get_"), "Read RPC only");
     return rpcEnvelope(await read(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).result;
   };
+  const endpoints = [...new Set([coordinator, ...network.realm_configs.map(r => r.rpc_url[0])])];
+  async function checkChainInstance() {
+    const expected = registry.network.chainRootAt1;
+    ok(hashPattern.test(expected ?? "") && expected !== "0".repeat(64), "Reviewed chain-instance anchor required");
+    await Promise.all(endpoints.map(async endpoint => {
+      const anchor = await rpc(endpoint, "psy_get_checkpoint_leaf_data", { checkpoint_id: 1 });
+      ok(anchor?.global_chain_root === expected, "Configured RPC chain instance changed");
+    }));
+  }
   async function commonCheckpoint() {
-    const heads = await Promise.all(network.realm_configs.map(r => rpc(r.rpc_url[0], "psy_get_latest_l2_block_state", {})));
+    const heads = await Promise.all(endpoints.map(endpoint => rpc(endpoint, "psy_get_latest_l2_block_state", {})));
     const cp = Math.min(...heads.map(h => bounded(h.checkpoint_id)));
     ok(cp > 0, "No common checkpoint"); return cp;
   }
   async function approvalHeads(start, expiry) {
-    const endpoints = [...new Set([coordinator, ...network.realm_configs.map(r => r.rpc_url[0])])];
     const entries = await Promise.all(endpoints.map(async endpoint => {
       const head = await rpc(endpoint, "psy_get_latest_l2_block_state", {});
       const height = bounded(head.checkpoint_id);
@@ -72,8 +80,7 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
       const start = bounded(record.plan.startCheckpoint), expiry = bounded(p.validUntilCheckpoint);
       const heads = await approvalHeads(start, expiry);
       const cp = Math.min(...heads.values());
-      const anchor = await rpc(coordinator, "psy_get_checkpoint_leaf_data", { checkpoint_id: 1 });
-      ok(anchor.global_chain_root === registry.network.chainRootAt1, "Wrong chain instance");
+      await checkChainInstance();
       await Promise.all(market.dependencies.map(async expected => {
         const id = expected.contract.contractId, leaf = await rpc(coordinator, "psy_get_contract_leaf_data", { contract_id: id });
         // Layout slots exceed u32 on the reset chain. Reviewed registries use exact
@@ -109,7 +116,7 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
       ok(BigInt(p.actualFee) > 0n && BigInt(p.actualFee) <= BigInt(record.plan.maxNetworkFee) && balance >= debit + BigInt(p.actualFee), "Insufficient actual fees/escrow");
       // Dependency and fee reads can span several checkpoints. Check expiry again
       // before handing the request back to the wallet's single-send journal.
-      const finalHeads = await approvalHeads(start, expiry);
+      const [finalHeads] = await Promise.all([approvalHeads(start, expiry), checkChainInstance()]);
       for (const [endpoint, height] of heads) {
         ok(finalHeads.get(endpoint) >= height, "Network checkpoint moved backwards during preflight");
       }
@@ -124,6 +131,8 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
       // Preserve the exact public request substring. The JSON-RPC envelope is
       // transport framing; parsing is only for endpoint/response validation.
       const body = '{"jsonrpc":"2.0","id":1,"method":"psy_submit_user_end_cap","params":' + requestJson + '}';
+      // The wallet has durably recorded the intent after recheck. The next
+      // network operation must be the exact send.
       const r = await fetcher(realm(user), { method: "POST", headers: { "content-type": "application/json" }, body, redirect: "error", signal: AbortSignal.timeout(30000) });
       if(!r.ok){discardResponse(r);throw Error("Exact broadcast response unavailable; reconcile original identity");}
       const raw = await readBoundedUtf8(r,262144);
@@ -135,8 +144,7 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
       ok(await hashBytes(p.requestJson) === p.requestSha256, "Original request bytes changed");
       ok(hashPattern.test(p.contentHash ?? ""), "Verified original content hash required");
       ok(p.networkHash === await digest(registry.network) && p.sdkManifestSha256 === registry.sdkManifestSha256, "Receipt network/dependency identity changed");
-      const chain = await rpc(coordinator, "psy_get_checkpoint_leaf_data", { checkpoint_id: 1 });
-      ok(chain.global_chain_root === registry.network.chainRootAt1, "Wrong receipt chain instance");
+      await checkChainInstance();
       const sourceCheckpoint = bounded(parse(p.requestJson).user_ec_input.core.checkpoint_id);
       const services = network.api_services_url[0].replace(/\/$/, ""), seen = new Set();
       for (let page = 0; page < maxPages; page++) {
@@ -156,6 +164,7 @@ export function createExactMarketTransport({ bundle, fetcher = fetch, parse, max
           if (common < cp) return { status: "unresolved" };
           const current = await identityAt(p,common);
           ok(current.leaf.public_key === p.publicKeyHash && bounded(current.leaf.user_id,16777215) === p.userId, "Receipt account/key changed");
+          await checkChainInstance();
           return { status: "included", success: true, requestSha256: p.requestSha256, userId: p.userId, endUserLeafHash: p.endUserLeafHash, contentHash: e.content_hash, networkHash: p.networkHash, checkpoint: cp, commonCheckpoint: common, commonNonce: String(current.leaf.nonce), commonLeafHash: current.leafHash };
         }
         if (listing.data.has_next === false || listing.data.items.length < 100) break;

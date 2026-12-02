@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "scope": "Uninstalled isolated AMM58 scoped browser wallet amendment; offline build/resource checks only. No browser, account access, signing, broadcast, full UPS or live acceptance.",
+  "packageDirectory": "/Users/geir/Downloads/QED\u8d44\u6599/litepaper/psy-market-active-evidence-protected-20261116-v1/amm58-wallet-amendment-20261203-ha7n23jc",
+  "sourceRepositoryCommit": "ee15135a5e46f4d95c4f55fbb201bc73d6363173",
+  "sourceWorkingTreeAmendment": true,
+  "sdk": {
+    "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+    "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+    "distributionFiles": 472,
+    "installedPackageVerified": true,
+    "financialAuthorization": false,
+    "sdkBranch": "mainnet-beta",
+    "sourceManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467",
+    "sourceDistributionVerified": true,
+    "installedDistributionVerified": true,
+    "inventoryEntriesPerDistribution": 472,
+    "inventorySha256": "c4356d1d16ea9689a7ead7feb98616f0db058dd936ae03a19a4c80c5bb491bd0"
+  },
+  "registryHash": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "bundleSha256": "b17552d2cff05009b197a217d358a92130d12b257f59f0beae6253066bb244a9",
+  "verifierWasmSha256": "31bd38d1cb7121b8c3267c6e09ee13178dbd65fba962c3bad7965c0d2708efed",
+  "verifierPackSha256": "1ee80a38e2526add5b2814747f734c668105c327431c2a8f592b9d04f9216d40",
+  "verifierBuildSha256": "301d7a9293879677ff6449ae1c48440d8fdf1cb0fa39e178490d96e79c140395",
+  "compiledResourceIdentityVerified": true,
+  "sourceInventorySha256": "36e72171b287a718692fc32e6b4f41b53be0b5290cbbe89c3749023c3ca862a5",
+  "shippedSourceFiles": 31,
+  "changedShippedSources": [
+    {
+      "file": "market-client/ammPlan.mjs",
+      "sha256": "01db69481c55dbf404c1b6ba3dfe13e66558773ddbc6ac39f8436fa73127ca92"
+    },
+    {
+      "file": "market-client/wallet/exactTransport.mjs",
+      "sha256": "90d02f065025b4c35a519ea0f5aa143a7d2ade22c0485b0df8b3da7cdf743e0f"
+    }
+  ],
+  "nodeVersion": "24.22.3",
+  "walletVersion": "0.4.25",
+  "extensionFileCount": 30,
+  "manifestSha256": "626f93a782cd14393f99e5df2c20fdfaa812d7c532b63b0fbfaf47c2c9990a6c",
+  "extensionInventorySha256": "954adbd7ab50ebe900ee2b5f6d1ea2c2c430bfff3652265c37df5285f8076faf",
+  "transportChunk": "assets/index.js-DOgBW2Q3.js",
+  "transportChunkSha256": "75f1f57f3542d2fa0a97bb5b834e2330333021c79d03ae7fc429f645bdbedb45",
+  "sourceAndVendoredBytesVerified": true,
+  "reviewedSourcesStillCurrent": true,
+  "priorPackageInventoryVerifiedUnchanged": true,
+  "priorExtensionInventorySha256": "47a352539613cb419c237d3270645fde3872f800aa94073375858d1b048aff31",
+  "stagingTypecheckAndBuildPassed": true,
+  "buildLogSha256": "0f521f57b3d410fb911f5df535784095656a74052de27d9b4ad9f5b61eb8c55e",
+  "installed": false,
+  "browserAccess": false,
+  "browserAcceptance": false,
+  "financialOperations": 0,
+  "completeUpsVerified": false,
+  "networkAcceptance": false,
+  "oldPackageAndInflightHistoryPreserved": true,
+  "recordedAt": "2026-12-02T17:25:39.587262+00:00",
+  "buildInputs": {
+    "vendoringScriptSha256": "6a1bac24f2dcbff4f3a87ffac9f6f2ad3367f9322f0dfa53e219709cba2df665",
+    "releaseInstallerSha256": "234d6045e59a8692c3011fb57a78be834999105e2e642cbea6a0663c26acfc37",
+    "sdkVerificationScriptSha256": "534d50d781c0cf1dbb143473fab13772b707cbb35edf5ee3f282dec376bdfb8f",
+    "packageJsonSha256": "73f33c0528248c9ce9fb63132006e9024a2936c9354acdbb04938710c4863ff4",
+    "pnpmLockSha256": "7e54cb81e135a00b5caf7b34aad48613fe08dae587e79ca56e1278259d367865",
+    "viteConfigSha256": "018b8c214b8fc96c89294fb196d5d7df8efa46c98951c546cb346f714fda64a7"
+  },
+  "reproduction": {
+    "dependencyInstallPerformed": false,
+    "networkUsed": false,
+    "commands": [
+      "node application/market-client/wallet/vendor.mjs vendor --single market-client/reviewed/amm58-20261203-v1",
+      "node wallet/scripts/install-market-release.mjs RELEASE-INPUTS.json native-release",
+      "npm_config_offline=true npm_config_audit=false npm_config_fund=false npm run build:staging (cwd wallet, Node 24.22.3)",
+      "node --test scripts/market-vendor.test.mjs scripts/install-market-release.test.mjs (cwd wallet)",
+      "node node_modules/vitest/vitest.mjs run src/market-native/confirmation.test.ts src/market-native/transport-wire.test.ts (cwd wallet)"
+    ],
+    "scriptAndFullInventories": "The isolated package preserves prepare-source.py, verify-candidate.mjs, SOURCE-INPUTS.json, SDK-INVENTORY.json, RELEASE-INPUTS.json and inventory.sha256. No bulk artifacts are added to Git."
+  },
+  "offlineRegression": {
+    "vitestFiles": 2,
+    "vitestPassed": 6,
+    "nodeFiles": 2,
+    "nodePassed": 4,
+    "failed": 0,
+    "vitestLogSha256": "085e7c562256bb1dc13fd7175689005e74e1a8435267622d836f8022c6a60e73",
+    "nodeLogSha256": "655b7837b410ee7ab9a968247a6aa3c3971889b8bcbd329b0eaaf1eb99c1c4ca",
+    "scope": "Offline public resource identity, source inventory tamper rejection, wallet confirmation and transport framing only; not browser or financial acceptance."
+  },
+  "buildWarnings": [
+    "Existing frozen SDK dynamic WASM URL warnings remain; SDK uses its reviewed embedded WASM path.",
+    "Vite reports large chunks. No performance or memory improvement is claimed."
+  ],
+  "priorWalletApplicationBaseCommit": "c5b5c4088552121ec7552f0fe48a7e1532d8b8a9",
+  "uncommittedShippedSources": [
+    {
+      "file": "market-client/wallet/exactTransport.mjs",
+      "sha256": "90d02f065025b4c35a519ea0f5aa143a7d2ade22c0485b0df8b3da7cdf743e0f"
+    }
+  ]
+}

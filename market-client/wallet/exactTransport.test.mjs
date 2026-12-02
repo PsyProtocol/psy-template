@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {createExactMarketTransport} from "./exactTransport.mjs";
+import {createStagedWallet} from "./staged.mjs";
+import {nativeMethod} from "../nativeProtocol.mjs";
 import {canonical,digest} from "../protocol.mjs";
 import {parseLosslessJson,losslessJson} from "../../amm/u124/client.mjs";
 const H=x=>createHash("sha256").update(x).digest("hex");
@@ -24,7 +26,7 @@ async function fixture(reset=false){
    let result;
    switch(q.method){
     case "psy_get_latest_l2_block_state":result={checkpoint_id:state.headAt?.(url)??state.checkpoint??110};break;
-    case "psy_get_checkpoint_leaf_data":result={global_chain_root:state.mutation==="network"?H("other chain"):registry.network.chainRootAt1};break;
+    case "psy_get_checkpoint_leaf_data":result={global_chain_root:state.anchorAt?state.anchorAt(url):state.mutation==="network"?H("other chain"):registry.network.chainRootAt1};break;
     case "psy_get_contract_leaf_data":result={code_root:dep.contract.codeRoot,state_layout_root:state.mutation==="layout"?H("changed"):dep.contract.layoutRoot,state_tree_height:state.height??32,function_tree_root:dep.functionTreeRoot,state_layout_field_count:dep.layoutFieldCount,state_layout_slot_count:state.slots??dep.layoutSlotCount};break;
     case "psy_get_user_ids_for_public_key":result=[100];break;
     case "psy_get_user_leaf_data":result={public_key:p.publicKeyHash,user_id:201,nonce:state.mutation==="nonce"?2:state.included?1:0};break;
@@ -111,4 +113,86 @@ test("wallet checks for expiration and rollback again after state and fee reads"
     await assert.rejects(f.transport.recheck(f.record, f.p), /expired|moved backwards/);
     assert.equal(f.state.sent.length, 0);
   }
+});
+
+test("a reset of the signing Realm cannot authorize exact dispatch or settle original reconciliation", async () => {
+  for (const profile of [false, true, "audit"]) {
+    const f = await fixture(profile);
+    await f.transport.recheck(f.record, f.p);
+    const expected = f.bundle.registry.network.chainRootAt1;
+    f.state.anchorAt = url => url.includes("realm") ? H("different Realm genesis") : expected;
+    await assert.rejects(f.transport.recheck(f.record, f.p), /chain instance/);
+    f.state.included = true;
+    await assert.rejects(f.transport.reconcile(f.p), /chain instance/);
+    assert.equal(f.state.sent.length, 0);
+  }
+});
+
+test("a changed Realm during fresh reads or receipt lookup fails the closing identity check", async () => {
+  for (const step of ["recheck", "reconcile"]) {
+    const f = await fixture("audit");
+    const expected = f.bundle.registry.network.chainRootAt1;
+    let signerReads = 0;
+    f.state.included = step === "reconcile";
+    f.state.anchorAt = url => url.includes("realm") && ++signerReads === 2 ? H("reset after lookup") : expected;
+    const run = step === "reconcile" ? f.transport.reconcile(f.p) : f.transport.recheck(f.record, f.p);
+    await assert.rejects(run, /chain instance/);
+    assert.equal(signerReads, 2);
+    assert.equal(f.state.sent.length, 0);
+  }
+});
+
+test("an indexed result ahead of the coordinator stays unresolved", async () => {
+  const f = await fixture("audit");
+  f.state.included = true;
+  f.state.headAt = url => url.includes("coordinator") ? 104 : 110;
+  assert.deepEqual(await f.transport.reconcile(f.p), {status: "unresolved"});
+  assert.equal(f.state.sent.length, 0);
+});
+
+test("wallet finishes chain reads before saving the exact send intent and holds a dropped POST", async () => {
+  const {bundle, p, record, state, transport} = await fixture();
+  const context = {origin: "https://wallet-test.example", account: p.publicKeyHash,
+    userId: p.userId, networkHash: p.networkHash, fingerprint: H("signer"), chainKey: H("domain")};
+  Object.assign(record, {recordId: H("record"), request: {userId: p.userId}, snapshot: {user: {publicKeyHash: context.account}}});
+  Object.assign(record.plan, {nativeProtocol: bundle.registry.nativeProtocol, network: bundle.registry.network, userId: p.userId, recipientId: p.userId, financialAuthorization: false,
+    startUserLeafHash: p.startUserLeafHash, walletNonce: p.walletNonce, validUntilCheckpoint: p.validUntilCheckpoint,
+    sdkManifestSha256: p.sdkManifestSha256, calls: [{contract_id: "58", method_name: "close_order", inputs: []}]});
+  // The staged proof fixture is synthetic. The journal and RPC transport are the production implementations.
+  const prepared = {...p, verificationBundleJson: "{}", verificationBundleSha256: H("{}"), verifierPackSha256: H("pack"),
+    manifestSha256: H("manifest"), sigHash: H("signature"), sessionHash: H("session"),
+    fingerprint: context.fingerprint, fullCalls: [...record.plan.calls,
+      {contract_id: "0", method_name: nativeMethod(record.plan, "burn"), inputs: [p.actualFee]}]};
+  const memory = new Map(), intentBoundaries = [];
+  const wallet = createStagedWallet({
+    store: {get: async key => structuredClone(memory.get(key)), set: async (key, value) => {
+      if (value.entries.some(entry => entry.phase === "broadcast-intent")) intentBoundaries.push(state.calls.length);
+      memory.set(key, structuredClone(value));
+    }},
+    exclusive: async (_key, run) => run(),
+    verifyRecord: async r => assert.equal(r.recordId, record.recordId),
+    confirmBroadcast: async terms => ({approved: true, approvalSha256: H(canonical(terms))}),
+    backend: {...transport, prepareOnly: async () => prepared, verifyPrepared: async () => ({
+      fullProofVerified: true, fullCallsBound: true, sessionBound: true, sigHashBound: true, endpointsAndFeesBound: true,
+      contentHash: p.contentHash, requestSha256: p.requestSha256, manifestSha256: prepared.manifestSha256, sdkManifestSha256: p.sdkManifestSha256
+    })}
+  });
+  const task = await wallet.prepare(context, record);
+  const broadcast = () => wallet.broadcast(context, task.intentId, task.preparedHash);
+  let realmReads = 0;
+  state.anchorAt = url => url.includes("realm") && ++realmReads === 2 ? H("reset") : bundle.registry.network.chainRootAt1;
+  await assert.rejects(broadcast(), /chain instance/);
+  assert.equal((await wallet.list(context))[0].phase, "prepared");
+  assert.deepEqual(intentBoundaries, []);
+  assert.equal(state.sent.length, 0);
+  delete state.anchorAt;
+  state.drop = true;
+  assert.equal((await broadcast()).phase, "unresolved");
+  assert.equal(intentBoundaries.length, 1);
+  const afterIntent = state.calls.slice(intentBoundaries[0]).map(call => JSON.parse(call.options.body).method);
+  assert.deepEqual(afterIntent, ["psy_submit_user_end_cap"]);
+  assert.equal(state.sent.length, 1);
+  assert.equal((await wallet.reconcile(context, task.intentId)).phase, "unresolved");
+  await assert.rejects(wallet.assertNoPending(context));
+  assert.equal(state.sent.length, 1);
 });
