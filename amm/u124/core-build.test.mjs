@@ -4,12 +4,24 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {makeCorePolicy} from './core-build.mjs';
+import {generateBatch} from '../../batching/v2/generate.mjs';
 const root = process.env.CORE_AMM_BUILD;
 assert.ok(root, 'fresh compiled AMM candidate required');
 const read = path => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const build = read('BUILD.json'), config = read('amm/config.json');
 const artifact = read('amm/compiled/compilation_artifact.json'), token = read('token/compilation_artifact.json');
 const hash = path => createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
+
+test('current generator and policy reproduce the exact files delivered by the frozen build', () => {
+  assert.deepEqual(config, build.inputs.config);
+  const source = readFileSync(join(root, 'amm/main.psy.rs'));
+  assert.equal(source.equals(Buffer.from(generateBatch('amm', config))), true, 'generated AMM source bytes');
+  assert.equal(hash('amm/main.psy.rs'), build.sourceSha256);
+  assert.equal(hash('amm/compiled/compilation_artifact.json'), build.artifactSha256);
+  const policy = makeCorePolicy(build.declaredMarketId, config, artifact, token, build.chainRootAt1);
+  assert.deepEqual(read('amm/policy.json'), policy);
+  assert.equal(hash('amm/policy.json'), build.policySha256);
+});
 
 test('Native and U124 dependency bytecode retains every original u64 exactly', () => {
   for (const [path, role] of [['native.json','native'],['token/compilation_artifact.json','tokenA'],

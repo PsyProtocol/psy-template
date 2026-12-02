@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "scope": "Offline reconstruction from the historical staging deployment. The included receipt and dependency observations are archived records.",
+  "compilerSha256": "ded04e3f80c666a15a914d8c51d29531615064abec1998e1f1f7c6f9a8f0b385",
+  "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+  "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+  "buildEntryPoint": "amm/u124/core-build.mjs#buildCore",
+  "bindingEntryPoint": "executor/acceptance/freshCoreAmmBinding.mjs#projectFreshCoreAmmBinding",
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "marketId": 58,
+  "assetIds": [
+    56,
+    57
+  ],
+  "sourceSha256": "c1edc2894902f9f72b5f7415b3b8c40ac3da48f4ddd5c10112de4548402af40e",
+  "artifactSha256": "445d7be9b81643c1bb30c28ba698837c6a57a915d99d9d7da46fd6f01006aac1",
+  "preallocationPolicyMarketId": 1000,
+  "preallocationPolicySha256": "3edd9844c11f01ab1a705d2c374c1dfcf47115285ac35f77bf68c1223299f8ff",
+  "deploymentReceipt": {
+    "contentHash": "5ae46736e04864ad3e8cac346c08577453031ffa74fd09871b7a87cd8cd497f9",
+    "ownerUserId": 1975680,
+    "includedCheckpoint": 149281,
+    "observedCheckpoint": 149281
+  },
+  "verifierExport": "STAG_AMM_58_VERIFIER_EXPORT_20261202.json",
+  "reproducedBoundFileSha256": {
+    "abi.json": "56472854d4428c02a90c8010468667fb88e64e7dd3724fc6cbbfe797a196a95f",
+    "asset-a-abi.json": "6ada7b73e4d04a34e85a0a0757730510b0d29fcafc398cc9812d4d7824a11576",
+    "asset-b-abi.json": "6ada7b73e4d04a34e85a0a0757730510b0d29fcafc398cc9812d4d7824a11576",
+    "config.json": "94a2ad574cfd4aae40b6455eb7bf156d8ff44c02832e586cef01745b6d6cc23f",
+    "dependencies.json": "7936e78d2c6222dfdad47e5620d71376f88b0201cb722fd8635171c7824393e6",
+    "policy.json": "8bfffcac560e73dbdf5b90a90c21ac866b14fa8b0599827d48960cac09539e09"
+  },
+  "newNetworkOperations": 0,
+  "newProofs": 0
+}

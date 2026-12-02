@@ -15,6 +15,30 @@ function binding(id,leaf){
  for(const v of [b.layoutFieldCount,b.layoutSlotCount])assert.ok(Number.isSafeInteger(v)&&v>0);
  return b;
 }
+// Both deployment writers record the checkpoint at which the contract leaf
+// was read. The normal confirmation also labels it as the common checkpoint.
+function requireIncludedMarket(deployment, issuer, chainRootAt1) {
+ const receipt = deployment.receipt;
+ assert.equal(deployment.preflight.expectedDeployer, String(issuer), 'verified deployment owner');
+ assert.equal(receipt?.success, true, 'successful market deployment receipt required');
+ const data = receipt.data;
+ assert.equal(data?.status, 'included', 'market deployment must be included');
+ assert.equal(data.tx_type, 'DeployContract', 'market receipt transaction type');
+ assert.equal(data.result?.contract_id, deployment.contractId, 'receipt allocated a different market');
+ assert.equal(data.owner_user_id, issuer, 'market receipt owner');
+ hash(data.content_hash);
+ assert.notEqual(data.content_hash, '0'.repeat(64), 'market receipt content hash');
+ const included = data.included_checkpoint_id;
+ assert.ok(Number.isSafeInteger(included) && included > 0 && included < 2 ** 32, 'market inclusion checkpoint');
+ assert.ok(Number.isSafeInteger(deployment.checkpoint) && deployment.checkpoint >= included &&
+  deployment.checkpoint < 2 ** 32, 'market leaf must be visible at its recorded checkpoint');
+ if (Object.hasOwn(deployment, 'commonCheckpoint')) {
+  assert.equal(deployment.commonCheckpoint, deployment.checkpoint, 'inconsistent common checkpoint');
+ }
+ // The read-only recovery writer includes these additional request lookups.
+ if (Object.hasOwn(deployment, 'contentHash')) assert.equal(deployment.contentHash, data.content_hash, 'recovered request content hash');
+ if (Object.hasOwn(deployment, 'chainRootAt1')) assert.equal(deployment.chainRootAt1, chainRootAt1, 'recovered chain instance');
+}
 export function projectFreshCoreAmmBinding({config,chainRootAt1,marketDeployment,qaDeployments,nativeBinding,nativeContractLeaf,marketAbi,tokenAAbi,tokenBAbi}){
  hash(chainRootAt1);assert.notEqual(chainRootAt1,'0'.repeat(64));
  const marketId=marketDeployment.contractId;for(const n of [marketId,config.assetA,config.assetB])id(n);
@@ -27,6 +51,7 @@ export function projectFreshCoreAmmBinding({config,chainRootAt1,marketDeployment
  assert.ok(Number.isSafeInteger(qaDeployments.ownerUserId)&&qaDeployments.ownerUserId>0&&qaDeployments.ownerUserId<2**24);
  assert.ok(![971904,668800,1182848].includes(qaDeployments.ownerUserId),'fresh deployment owner required');hash(qaDeployments.ownerPublicKeyHash);
  const assetRows=['asset-a','asset-b'].map((role,i)=>{const row=qaDeployments.rows.find(r=>r.role===role);assert.ok(row,'exact QA asset role required');assert.equal(row.contractId,i===0?config.assetA:config.assetB);assert.equal(row.initialLayoutVerified,true);assert.equal(row.initialLayoutOldFields,0);hash(row.artifactSha256);assert.equal(row.leaf.deployer,qaDeployments.ownerUserId);return row;});
+ requireIncludedMarket(marketDeployment, qaDeployments.ownerUserId, chainRootAt1);
  assert.equal(marketDeployment.leaf.deployer,qaDeployments.ownerUserId,'market and QA issuer ownership differ');
  for(const [field,pre]of [['code_root','codeRoot'],['state_layout_root','layoutRoot'],['function_tree_root','functionTreeRoot'],['state_tree_height','stateTreeHeight'],['state_layout_field_count','newFieldCount'],['state_layout_slot_count','newSlotCount']])assert.equal(marketDeployment.leaf[field],marketDeployment.preflight[pre],'deployed market endpoint '+field);
  validateU124TokenAbi(tokenAAbi);validateU124TokenAbi(tokenBAbi);assert.deepEqual(tokenAAbi.contract.methods,tokenBAbi.contract.methods,'ordinary journey requires exact shared token method shape');
