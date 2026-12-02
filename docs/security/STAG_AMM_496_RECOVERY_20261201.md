@@ -192,3 +192,13 @@ checkpoint 290609 on Realm 0 and 290961 on both Realm 1 and the coordinator.
 Realm 0 was 352 checkpoints behind in this sample. The dapp still showed
 Connecting and the restored wallet still displayed its password setup.
 No repeat approval request, signature or broadcast was initiated.
+
+A subsequent direct probe found Realm 0 at 290609 and both Realm 1 and
+the coordinator at 291003. Vault 570752 leaf data returned nonce 7 at
+both queried checkpoints. At 291003 Realm 0 rejected
+psy_get_user_tree_merkle_proof with -32001, "User tree proof not found
+for checkpoint_id 291003", while the coordinator returned 12 siblings.
+At 290609 Realm 0 returned 32 siblings and the coordinator returned 12,
+with matching advertised global roots. These are availability and root
+comparisons only. The wallet password prompt had cleared, and the market
+page still showed Connecting. No transaction was submitted.
