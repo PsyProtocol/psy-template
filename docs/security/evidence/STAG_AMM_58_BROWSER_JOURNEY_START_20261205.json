@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "recordedAt": "2026-12-05T09:24:30+00:00",
+  "scope": "Start of the ordinary browser journey, before the site connection grant and before any new financial operation.",
+  "applicationCommit": "4f2de66205fadfa7e2eaa3769f52903bf1b0bb82",
+  "marketId": 58,
+  "vaultId": 570752,
+  "userId": 1136000,
+  "ui": {
+    "origin": "http://127.0.0.1:5273",
+    "registrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+    "servedFileCount": 8,
+    "matchedReviewedBuild": true,
+    "entryJsSha256": "e77e8bc4187e6c010cc17bbab8209afeec4025062da92aaab308de448fb6b3cd",
+    "readinessCheckpoint": 317887,
+    "gatewayFinancialSubmission": false
+  },
+  "browser": {
+    "walletExtensionId": "mnchjkopjjpmfeadbpapdenddpoinnoc",
+    "version": "0.4.25",
+    "installedPackageInventorySha256": "47a352539613cb419c237d3270645fde3872f800aa94073375858d1b048aff31",
+    "amendedPackageInventorySha256": "954adbd7ab50ebe900ee2b5f6d1ea2c2c430bfff3652265c37df5285f8076faf",
+    "amendedPackageActivated": false,
+    "accountsReturnedBeforeConnect": [],
+    "siteConnectionRequests": 1,
+    "extensionPopupOpened": true,
+    "observation": "The wallet opened its site permission prompt. The browser operator handed control to the QA user.",
+    "accountHistoryCheckedAfterGrant": false
+  },
+  "executor": {
+    "driverSha256": "0c6c025b1c91dd08d46d64d8873298bcad293fc9607c99a5c9723b111d223f7e",
+    "existingRuntimeDirectoryReused": true,
+    "existingJournalRecords": 37,
+    "existingJournalTasksIncluded": 7,
+    "existingJournalTasksUnresolved": 0,
+    "command": "scan",
+    "exitCode": 0,
+    "result": {
+      "checkpoint": 317890,
+      "phase": "3",
+      "batch": "3",
+      "action": null,
+      "scope": {
+        "type": "explicit-selected-orders-v1",
+        "globalCompleteness": false,
+        "discovery": "explicit user hints; committed members are authoritative after freezing",
+        "proofVerified": false
+      }
+    }
+  },
+  "newFinancialBroadcasts": 0,
+  "newTradeReceipts": [],
+  "newClaimReceipts": [],
+  "chainSnapshot": "STAG_AMM_58_BROWSER_PREFLIGHT_20261205.json",
+  "budget": "STAG_AMM_58_BROWSER_JOURNEY_BUDGET_20261203.json"
+}

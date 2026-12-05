@@ -46,3 +46,9 @@ CORE_AMM_BUILD=../amm58-frozen-compiler-rebuild-yChaYX/release node --test amm/u
 ```
 
 The current acceptance scope is deterministic settlement of explicitly selected orders. Production release still requires live browser acceptance and recovery under the candidate. The available sample does not establish a performance distribution or cross-host coordination. [Prior acceptance and limits](AMM_58_RELEASE_REVIEW_20261202.md)
+
+## Ordinary wallet preflight, 5 December 2026
+
+At checkpoint 317895, wallet 1136000 held 74 QA A, 75.949659475163118540 QA B and 31.999413 test PSY. Order 3 was still present in the wallet, and vault 570752 had consumed nonce 3. All three claimable balances were zero. The eligible close plan contained one call to `58.close_swap_0`. The prior sponsor grant was fully consumed. Its recorded successor is conditional on a new order and a fresh check of both sponsorship cursors. [Staging balances, identities and budget](evidence/STAG_AMM_58_BROWSER_PREFLIGHT_20261205.json)
+
+The Executor used the sealed driver and original journal for a read-only scan. It found no work in batch 3. The reviewed UI served all eight expected files. At the start of this visit the site had no connected wallet account. The installed extension opened its site permission prompt. At handoff, the amendment was still staged on disk and the browser had submitted zero transactions. The historical SDK claim remains the last evidenced credit. [Browser and Executor observations](evidence/STAG_AMM_58_BROWSER_JOURNEY_START_20261205.json)

@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-05T09:22:37.986Z",
+  "observedAt": "2026-12-05T09:24:02.748Z",
+  "scope": "Read-only preflight of the deterministic staging AMM using the production gateway adapter. Balances and cursors are base units at the shared historical checkpoint. Registrations and contract metadata are public live RPC observations.",
+  "marketId": 58,
+  "vaultId": 570752,
+  "userId": 1136000,
+  "registrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "rpcConfigSha256": "9145d2ab20c113cb1d40920eb3334413c51cd451823e0f5766ff214aa0775b43",
+  "checkpoint": 317895,
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "commonCheckpointRoot": "580bd7415f427f762a4640c38daf93ce14e7a53d1ac63bcd06ba380707a0cd34",
+  "heads": [
+    {
+      "host": "realm0-stg.psy-protocol.xyz",
+      "checkpoint": 317896,
+      "chainRootAt1Matches": true,
+      "commonCheckpointRootMatches": true
+    },
+    {
+      "host": "realm1-stg.psy-protocol.xyz",
+      "checkpoint": 317895,
+      "chainRootAt1Matches": true,
+      "commonCheckpointRootMatches": true
+    },
+    {
+      "host": "coordinator-stg.psy-protocol.xyz",
+      "checkpoint": 317898,
+      "chainRootAt1Matches": true,
+      "commonCheckpointRootMatches": true
+    }
+  ],
+  "allHeadsEqual": false,
+  "dependencies": [
+    {
+      "contractId": 0,
+      "deployer": 0,
+      "codeRoot": "30f06e6c5c897af41c08f0f86677c66096e533ce490c9817b5ddf7b5812a3ea6",
+      "layoutRoot": "cd6931e5422fb07be012e3d0642bbffd0880bf499ecc87bcb822276d7426771c",
+      "functionTreeRoot": "03c697aa1180e94b046ffcbf0272cd12ce0fee948b216afceb8e1ef524cdcd7e",
+      "stateTreeHeight": 32,
+      "layoutFieldCount": 8,
+      "layoutSlotCount": 8594128984,
+      "matchesPolicyAndRegistry": true
+    },
+    {
+      "contractId": 56,
+      "deployer": 1975680,
+      "codeRoot": "f6bc6926cdceb256c892635174a5d8c1fa7a4b0cfcfc88b14ce254d19ef971e4",
+      "layoutRoot": "62224d708fde9cd6df9a304c2fc5eab0a376a30c13766a39407fcd8587a56724",
+      "functionTreeRoot": "619799a83578b62b2a59d7674cf62fa492634ff9a9c8ba92e5775ff5afedd0ad",
+      "stateTreeHeight": 31,
+      "layoutFieldCount": 15,
+      "layoutSlotCount": 1174405221,
+      "matchesPolicyAndRegistry": true
+    },
+    {
+      "contractId": 57,
+      "deployer": 1975680,
+      "codeRoot": "6d13533747ba54a1d97044c020062b897fcba38c8ca1f95e1d2403cfd0f3e600",
+      "layoutRoot": "62224d708fde9cd6df9a304c2fc5eab0a376a30c13766a39407fcd8587a56724",
+      "functionTreeRoot": "911b7e24d37950b26b8f3720c8ac158c1c58ab692f9ee861bc034e223894910d",
+      "stateTreeHeight": 31,
+      "layoutFieldCount": 15,
+      "layoutSlotCount": 1174405221,
+      "matchesPolicyAndRegistry": true
+    },
+    {
+      "contractId": 58,
+      "deployer": 1975680,
+      "codeRoot": "b7493cacdb148ec8edb39495444024213142388f2b3a0fff0618650d1903724c",
+      "layoutRoot": "a9008194809103c26715a39b20d2df6fc470d5ef74ae511dcd5a2fe69bb7cf79",
+      "functionTreeRoot": "76210775ff71d265feb9a2b5e10a198ab09e9677961767eeff28d1c508b43b0a",
+      "stateTreeHeight": 31,
+      "layoutFieldCount": 58,
+      "layoutSlotCount": 1325400292,
+      "matchesPolicyAndRegistry": true
+    }
+  ],
+  "wallet": {
+    "userId": 1136000,
+    "publicKeyHash": "56e64c663f35299837cd8d8df7fc14241159cae2d998403c145c7edbc3fb6114",
+    "registeredUserIds": [
+      1136000
+    ],
+    "accountNonce": "13",
+    "leafHash": "8b203522bdfe4b0f30691f96a33b29d9aa45ca428d767b770f343a585d699368",
+    "nativeBalanceBaseUnits": "31999413000",
+    "matchesPriorIncludedLeaf": true
+  },
+  "vault": {
+    "userId": 570752,
+    "publicKeyHash": "be05afbe0bf56933c16cb275d26f1ed27e36f48770c1f1b9b70a2a12dff1c14c",
+    "registeredUserIds": [
+      570752
+    ],
+    "accountNonce": "7",
+    "leafHash": "5da1440cf3960e6a549f6b8c5a9abfd922f32e8437abf82632f8e03647f17931",
+    "nativeBalanceBaseUnits": "2000790000",
+    "matchesPriorIncludedLeaf": true
+  },
+  "payer": {
+    "userId": 1975680,
+    "publicKeyHash": "e06e6bf131dac176d0075dc1f6ee58803f56de4aad2b081cb8fe6a8a27bb72af",
+    "registeredUserIds": [
+      1975680
+    ],
+    "accountNonce": "14",
+    "leafHash": "2b78f89c64de06d0a0b0a07d9b62345bd4751a25829a7c10e0aca8d9ce292c49",
+    "nativeBalanceBaseUnits": "907997238000"
+  },
+  "order": {
+    "kind": "1",
+    "pool": "570752",
+    "side": "0",
+    "deadline": "288722",
+    "nonce": "3",
+    "cancelled": "0"
+  },
+  "lifecycle": {
+    "consumed": "3",
+    "recoveryPool": "0",
+    "batchReady": "1",
+    "batchPhase": "3"
+  },
+  "pool": {
+    "reserveA": "21000000000000000000",
+    "reserveB": "19050340524836881460",
+    "totalShares": "20000000000000000000",
+    "ownedShares": "19999999999999999000"
+  },
+  "assets": [
+    {
+      "contractId": 56,
+      "symbol": "QA-A",
+      "decimals": 18,
+      "administrationRenounced": true,
+      "balance": "74000000000000000000",
+      "sentToVault": "41000000000000000001",
+      "vaultSettled": "41000000000000000001",
+      "claimableFromVault": "0",
+      "vaultBalance": "21000000000000000000",
+      "vaultClaimedFromOwner": "41000000000000000001",
+      "vaultSentToOwner": "20000000000000000001",
+      "ownerClaimedFromVault": "20000000000000000001"
+    },
+    {
+      "contractId": 57,
+      "symbol": "QA-B",
+      "decimals": 18,
+      "administrationRenounced": true,
+      "balance": "75949659475163118540",
+      "sentToVault": "40000000000000000001",
+      "vaultSettled": "40000000000000000001",
+      "claimableFromVault": "0",
+      "vaultBalance": "19050340524836881460",
+      "vaultClaimedFromOwner": "40000000000000000001",
+      "vaultSentToOwner": "20949659475163118541",
+      "ownerClaimedFromVault": "20949659475163118541"
+    }
+  ],
+  "funding": {
+    "feeSent": "4000400000",
+    "feeSettled": "4000400000",
+    "feeClaimed": "4000400000",
+    "nativeSent": "1000100000",
+    "nativeClaimed": "1000100000",
+    "nativeClaimable": "0"
+  },
+  "eligibility": {
+    "exactUnsignedCloseCalls": [
+      {
+        "contract_id": "58",
+        "method_name": "close_swap_0",
+        "inputs": []
+      }
+    ],
+    "nextWalletNonce": "14",
+    "maximumCloseFeeBaseUnits": "2000000000",
+    "ownerNonceConsumed": true,
+    "claimable": {
+      "native": false,
+      "asset56": false,
+      "asset57": false
+    }
+  },
+  "sponsorship": {
+    "existing": {
+      "sent": "6000600000",
+      "claimed": "6000600000",
+      "settledFee": "6000600000",
+      "pool": "570752",
+      "amount": "2000200000",
+      "nonce": "3",
+      "used": "3",
+      "purpose": "1"
+    },
+    "freshGrantRequiredForNextBatch": true,
+    "nextGrantNonce": "4",
+    "amountBaseUnits": "2000200000"
+  },
+  "budget": {
+    "source": "STAG_AMM_58_BROWSER_JOURNEY_BUDGET_20261203.json",
+    "remainingPriorUps": 8,
+    "remainingPriorFeeAllowanceBaseUnits": "47999865000",
+    "newUpsCap": 6,
+    "newNetworkFeeCapBaseUnits": "18000000000",
+    "runCapsFitPriorAllowance": true,
+    "maximumSwapInputBaseUnits": "1000000000000000000",
+    "orderEscrowBaseUnits": "1000100000",
+    "maximumBatchGrantBaseUnits": "2000200000",
+    "walletCoversFullRunFeeCapAndOrderEscrow": true,
+    "walletCoversMaximumSwapInput": true,
+    "payerCoversFullRunFeeCapAndGrant": true,
+    "priorIncludedBatchCommitAndSettleFeesBaseUnits": "2000033000",
+    "vaultCoversPriorCommitAndSettleFeesBeforeCollectingGrant": true,
+    "wallSecondsFromFirstFinancialOperation": 3600,
+    "qualification": "Prior budget figures are from the reviewed record. Exact future fees, journal clearance, wallet approval and elapsed time are separate dispatch checks."
+  },
+  "assurance": "rpc-observed",
+  "financialJournalWrites": 0,
+  "signatures": 0,
+  "proofsBuilt": 0,
+  "broadcasts": 0,
+  "initialIndependentHeads": {
+    "realm0": 317883,
+    "realm1": 317883,
+    "coordinator": 317883
+  },
+  "parallelHeadRechecks": {
+    "samples": 7,
+    "startedAt": "2026-12-05T09:23:12.596Z",
+    "finishedAt": "2026-12-05T09:24:02.747Z",
+    "maximumSpreadInCheckpoints": 2,
+    "allCommonRootsAgreed": true,
+    "latest": {
+      "startedAt": "2026-12-05T09:24:00.396Z",
+      "finishedAt": "2026-12-05T09:24:02.747Z",
+      "heads": [
+        {
+          "host": "realm0-stg.psy-protocol.xyz",
+          "checkpoint": 317905
+        },
+        {
+          "host": "realm1-stg.psy-protocol.xyz",
+          "checkpoint": 317906
+        },
+        {
+          "host": "coordinator-stg.psy-protocol.xyz",
+          "checkpoint": 317906
+        }
+      ],
+      "headsAgree": false,
+      "commonCheckpoint": 317905,
+      "commonRoot": "aee4c05de966a29318cc7b94ae5888a104dfd1e417b43077c89078470065cd24",
+      "allThreeRootsAgree": true
+    }
+  }
+}
