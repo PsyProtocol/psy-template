@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "observedAt": "2026-12-05T10:02:41.961000+00:00",
+  "scope": "Read-only public staging AMM 58 snapshot through the reviewed loopback UI proxy and its gateway. Amounts and cursors are base units.",
+  "gatewaySourceCommit": "4eb64c785912464fe9ad495fab4cea72aaaa79f3",
+  "origin": "http://127.0.0.1:5273",
+  "readiness": {
+    "route": "GET /api/markets/v1/readiness",
+    "state": "registry-matches",
+    "checkpoint": 318120,
+    "chainRoot": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+    "nativeRootMatchesRegistry": true,
+    "nativeSchemaCompatible": true,
+    "checkedDependencies": 3
+  },
+  "ui": {
+    "allEightFilesMatchedReviewedBuild": true,
+    "entryJsSha256": "e77e8bc4187e6c010cc17bbab8209afeec4025062da92aaab308de448fb6b3cd",
+    "indexHtmlSha256": "9bba15c08ac853a6be56e795c822bc63149d79efe768b2e233d9b3e125ec58c0"
+  },
+  "gateway": {
+    "registrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+    "rpcConfigSha256": "9145d2ab20c113cb1d40920eb3334413c51cd451823e0f5766ff214aa0775b43",
+    "financialSubmission": false,
+    "executorControl": false
+  },
+  "snapshotRoute": "POST /api/markets/v1/snapshot",
+  "rawSnapshotSha256": "79a8a7cb5a233eaca4d6ffc23a54574ef96e5b84967a156d917e73f19fcda449",
+  "marketId": 58,
+  "vaultId": 570752,
+  "userId": 1136000,
+  "checkpoint": 318120,
+  "assurance": "rpc-observed",
+  "wallet": {
+    "publicKeyHash": "56e64c663f35299837cd8d8df7fc14241159cae2d998403c145c7edbc3fb6114",
+    "nonce": "13",
+    "leafHash": "8b203522bdfe4b0f30691f96a33b29d9aa45ca428d767b770f343a585d699368",
+    "nativeBalance": "31999413000"
+  },
+  "pool": {
+    "reserveA": "21000000000000000000",
+    "reserveB": "19050340524836881460",
+    "totalShares": "20000000000000000000",
+    "ownedShares": "19999999999999999000"
+  },
+  "queue": null,
+  "order": {
+    "kind": "1",
+    "pool": "570752",
+    "side": "0",
+    "deadline": "288722",
+    "nonce": "3",
+    "cancelled": "0"
+  },
+  "lifecycle": {
+    "consumed": "3",
+    "recoveryPool": "0",
+    "batchReady": "1",
+    "batchPhase": "3"
+  },
+  "assets": [
+    {
+      "contractId": 56,
+      "symbol": "QA-A",
+      "decimals": 18,
+      "administrationRenounced": true,
+      "balance": "74000000000000000000",
+      "sentToVault": "41000000000000000001",
+      "vaultSettled": "41000000000000000001",
+      "claimableFromVault": "0"
+    },
+    {
+      "contractId": 57,
+      "symbol": "QA-B",
+      "decimals": 18,
+      "administrationRenounced": true,
+      "balance": "75949659475163118540",
+      "sentToVault": "40000000000000000001",
+      "vaultSettled": "40000000000000000001",
+      "claimableFromVault": "0"
+    }
+  ],
+  "funding": {
+    "feeSent": "4000400000",
+    "feeSettled": "4000400000",
+    "feeClaimed": "4000400000",
+    "nativeSent": "1000100000",
+    "nativeClaimed": "1000100000",
+    "nativeClaimable": "0"
+  },
+  "priorObservation": {
+    "file": "STAG_AMM_58_BROWSER_PREFLIGHT_20261205.json",
+    "checkpoint": 317895,
+    "matchingFields": {
+      "pool": true,
+      "order": true,
+      "lifecycle": true,
+      "funding": true,
+      "assets": true,
+      "wallet": true
+    }
+  },
+  "writes": {
+    "signatures": 0,
+    "proofsBuilt": 0,
+    "broadcasts": 0,
+    "financialJournalWrites": 0
+  }
+}

@@ -16,6 +16,7 @@ export interface AmmAccountView {
     pool: string;
     canRequestCancellation: boolean;
     canRequestAdmission: boolean;
+    canClose: boolean;
     consentEpoch: string | null;
   };
   queue: { phase: string; epoch: string; cutoff: string; members: string } | null;

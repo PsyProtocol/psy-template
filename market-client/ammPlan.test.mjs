@@ -316,21 +316,25 @@ test("explicit selection plans a funded swap without queue consent and rejects i
   assert.throws(() => build(s, {...swapRequest(), kind: "admit"}), /does not use queue consent/);
 });
 
+function accountFixture(selected) {
+  const marketRegistry = structuredClone(registry);
+  const market = marketRegistry.markets[0];
+  const s = make();
+  if (selected) {
+    market.admissionMode = "explicit-selected-orders-v1";
+    s.queue = null;
+    for (const token of s.assets) token.administrationRenounced = true;
+    for (const key of ["admission_epoch", "admission_cutoff", "admission_nonce"]) delete s.order[key];
+  }
+  const view = () => projectAmmAccount(s, marketRegistry, registryHash, NOW).order;
+  const build = (kind, asset = s.assets[0]) => buildAmmPlan(s,
+    makeAccountAction(s, kind, asset.contractId), marketRegistry, { now: NOW, registryHash });
+  return { market, s, view, build };
+}
+
 for (const selected of [false, true]) {
   test(`${selected ? "selected" : "queued"} AMM blocks repeated order requests and retains claims and closure`, () => {
-    const marketRegistry = structuredClone(registry);
-    const market = marketRegistry.markets[0];
-    const s = make();
-    if (selected) {
-      market.admissionMode = "explicit-selected-orders-v1";
-      s.queue = null;
-      for (const token of s.assets) token.administrationRenounced = true;
-      for (const key of ["admission_epoch", "admission_cutoff", "admission_nonce"]) delete s.order[key];
-    }
-    const view = () => projectAmmAccount(s, marketRegistry, registryHash, NOW).order;
-    const build = (kind, asset = s.assets[0]) => buildAmmPlan(s,
-      makeAccountAction(s, kind, asset.contractId), marketRegistry, { now: NOW, registryHash });
-
+    const { market, s, view, build } = accountFixture(selected);
     Object.assign(s.order, { kind: "1", side: "0", pool: String(market.vaultId), nonce: "2", deadline: "1100" });
     s.lifecycle.consumed = "1";
     assert.equal(view().canRequestCancellation, true);
@@ -356,4 +360,79 @@ for (const selected of [false, true]) {
       assert.equal(build("close").calls[0].method_name, "close_swap_0");
     }
   });
+
+  test(`${selected ? "selected" : "queued"} AMM offers closure only for a matching order with reconciled funding`, () => {
+    const { market, s, view, build } = accountFixture(selected);
+    const blocked = (reason) => {
+      assert.equal(view().canClose, false);
+      assert.throws(() => build("close"), reason);
+    };
+    Object.assign(s.order, { pool: String(market.vaultId), nonce: "3" });
+    s.lifecycle.consumed = "3";
+    blocked(/No matching/);
+    s.order.kind = "3";
+    s.order.pool = String(market.vaultId + 1);
+    blocked(/No matching/);
+    s.order.pool = String(market.vaultId);
+    for (const token of s.assets) {
+      token.sentToVault = "10";
+      blocked(/Outstanding/);
+      token.vaultSettled = "10";
+    }
+    s.funding.feeSent = "20";
+    blocked(/Outstanding/);
+    s.funding.feeSettled = "20";
+    s.assets[1].claimableFromVault = "17";
+    assert.equal(view().canClose, true);
+    const close = build("close");
+    assert.deepEqual(close.calls, [
+      { contract_id: String(market.marketId), method_name: "close_remove", inputs: [] },
+    ]);
+    assert.deepEqual(close.debits, []);
+    assert.equal(close.financialAuthorization, false);
+    assert.equal(build("claim", s.assets[1]).calls[0].method_name, "claim");
+  });
 }
+
+test("selected closure compares the processed nonce as an exact integer", () => {
+  const { market, s, view, build } = accountFixture(true);
+  Object.assign(s.order, { kind: "2", pool: String(market.vaultId) });
+  for (const [nonce, consumed, canClose] of [
+    ["10", "9", false],
+    ["9", "10", true],
+    ["9007199254740993", "9007199254740992", false],
+    ["9007199254740993", "9007199254740993", true],
+  ]) {
+    s.order.nonce = nonce;
+    s.lifecycle.consumed = consumed;
+    assert.equal(view().canClose, canClose);
+    if (canClose) assert.equal(build("close").calls[0].method_name, "close_add");
+    else assert.throws(() => build("close"), /not been consumed/);
+  }
+});
+
+test("queued closure follows consent for the order nonce and epoch", () => {
+  const { market, s, view, build } = accountFixture(false);
+  Object.assign(s.order, {
+    kind: "1", pool: String(market.vaultId), nonce: "3", admission_nonce: "3", admission_epoch: "9",
+  });
+  s.lifecycle.consumed = "3";
+  s.queue.epoch = "9";
+  for (const phase of ["1", "2"]) {
+    s.queue.phase = phase;
+    assert.equal(view().canClose, false);
+    assert.throws(() => build("close"), /locks closure/);
+  }
+  s.lifecycle.consumed = "2";
+  for (const [queueEpoch, phase, consentEpoch, consentNonce] of [
+    ["9", "3", "9", "3"],
+    ["10", "1", "9", "3"],
+    ["9", "1", "0", "3"],
+    ["9", "1", "9", "2"],
+  ]) {
+    Object.assign(s.queue, { epoch: queueEpoch, phase });
+    Object.assign(s.order, { admission_epoch: consentEpoch, admission_nonce: consentNonce });
+    assert.equal(view().canClose, true);
+    assert.equal(build("close").calls[0].method_name, "close_swap_0");
+  }
+});

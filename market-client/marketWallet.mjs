@@ -1,5 +1,7 @@
 // Page-side requests only. The extension owns verification, locks, approval,
 // persistence and transport. Never accept an adapter or treat an ACK as a fill.
+import { publicWalletHistory } from "./walletHistory.mjs";
+
 export function createMarketWalletClient(provider, account, record) {
   record = structuredClone(record);
   if (
@@ -9,6 +11,16 @@ export function createMarketWalletClient(provider, account, record) {
   )
     throw Error("Connected ordinary wallet and reviewed record required");
   const rpc = (method, params) => provider.request({ method, params });
+  const list = async () => {
+    const rows = publicWalletHistory(await rpc("psy_listMarketPreparations", [account]));
+    const matching = rows.filter(row => row.recordId === record.recordId);
+    if (matching.length > 1) throw Error("Ambiguous original wallet history for this plan");
+    if (!matching.length) {
+      const held = rows.find(row => row.phase !== "included" && row.phase !== "cancelled");
+      if (held) throw Error(`Another plan holds this account. Open Transactions & recovery for original intent ${held.intentId}.`);
+    }
+    return matching;
+  };
   const original = (entry) => {
     if (
       !entry ||
@@ -35,13 +47,12 @@ export function createMarketWalletClient(provider, account, record) {
           !(record.plan.kind.startsWith("nft-") && c.nftWrite !== true),
       };
     },
-    prepare: () => rpc("psy_prepareMarketTransaction", [account, record]),
-    async list() {
-      const rows = await rpc("psy_listMarketPreparations", [account]);
-      if (!Array.isArray(rows))
-        throw Error("Wallet recovery history unavailable");
-      return rows.filter((e) => e.recordId === record.recordId);
+    async prepare() {
+      // Another tab can reserve the account after the review was displayed.
+      const [original] = await list();
+      return original ?? rpc("psy_prepareMarketTransaction", [account, record]);
     },
+    list,
     verify: (entry) =>
       rpc("psy_verifyMarketPreparation", [account, original(entry).intentId]),
     approveAndBroadcast: (entry) => {

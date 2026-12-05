@@ -1,0 +1,197 @@
+{
+  "scope": "One historical deterministic QA-A to QA-B swap with a single selected order. Exact checkpoint state was read from the configured staging RPC. Reported common roots agreed across both Realms and the coordinator. Receipt slot updates are projections of the two archived included records. Independent source and endpoint pins are in STAG_AMM_58_SETTLE_CLAIM_REPLAY_20261203.json.",
+  "observedAt": "2026-12-05T10:04:19.170Z",
+  "chainRootAt1": "81bac9934a1c18579519b5297c94c7e7d25cb53973ac67befefe8b7a86f96b5c",
+  "marketId": 58,
+  "vaultId": 570752,
+  "ownerId": 1136000,
+  "assetIn": 56,
+  "assetOut": 57,
+  "orderNonce": "3",
+  "inputBaseUnits": "1000000000000000000",
+  "receiptFileSha256": {
+    "settle": "6b84e8416920b53ea37a7bf7cece0c5f5a20a2edd7e5502eb0ff4556df199481",
+    "claim": "2a55a3a987e81bc7abd709438aa2df3f30b4070f034ffedff545f8a72aa6564f"
+  },
+  "receipts": {
+    "settle": {
+      "status": "included",
+      "owner_user_id": 570752,
+      "included_checkpoint_id": 284719,
+      "content_hash": "50cfc94ee0ecc739dae0ed68e81cea9dea11f0b84056e2ff4bd47816d56d257b",
+      "slot_updates": [
+        {
+          "contract_id": 0,
+          "slot_index": 0,
+          "old_value": "2000702000",
+          "new_value": "2000790000"
+        },
+        {
+          "contract_id": 0,
+          "slot_index": 2272004,
+          "old_value": "3000300000",
+          "new_value": "4000400000"
+        },
+        {
+          "contract_id": 56,
+          "slot_index": 0,
+          "old_value": "1553255926290448384",
+          "new_value": "2553255926290448384"
+        },
+        {
+          "contract_id": 56,
+          "slot_index": 38098455,
+          "old_value": "3106511852580896769",
+          "new_value": "4106511852580896769"
+        },
+        {
+          "contract_id": 57,
+          "slot_index": 0,
+          "old_value": "1553255926290448384",
+          "new_value": "603596451127329844"
+        },
+        {
+          "contract_id": 57,
+          "slot_index": 38098453,
+          "old_value": "1553255926290448385",
+          "new_value": "2502915401453566925"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1175541221,
+          "old_value": "2",
+          "new_value": "3"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1192318437,
+          "old_value": "3000300000",
+          "new_value": "4000400000"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1210231653,
+          "old_value": "3106511852580896769",
+          "new_value": "4106511852580896769"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1275068528,
+          "old_value": "1553255926290448384",
+          "new_value": "2553255926290448384"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1275068530,
+          "old_value": "1553255926290448384",
+          "new_value": "603596451127329844"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1308622971,
+          "old_value": "1",
+          "new_value": "3"
+        },
+        {
+          "contract_id": 58,
+          "slot_index": 1325400204,
+          "old_value": "0",
+          "new_value": "1"
+        }
+      ]
+    },
+    "claim": {
+      "status": "included",
+      "owner_user_id": 1136000,
+      "included_checkpoint_id": 284743,
+      "content_hash": "fd9a6f0e2dca7a85839a2b89391cbdce0a5721948e0916e9bce13ff4787daa4f",
+      "slot_updates": [
+        {
+          "contract_id": 0,
+          "slot_index": 0,
+          "old_value": "32999416000",
+          "new_value": "31999413000"
+        },
+        {
+          "contract_id": 57,
+          "slot_index": 0,
+          "old_value": "1213023705161793536",
+          "new_value": "2162683180324912076"
+        },
+        {
+          "contract_id": 57,
+          "slot_index": 35837463,
+          "old_value": "1553255926290448385",
+          "new_value": "2502915401453566925"
+        }
+      ]
+    }
+  },
+  "snapshots": {
+    "beforeSettle": {
+      "checkpoint": 284718,
+      "commonCheckpointRoot": "37ed511a86432c56f1ddec504db59576aa611cc1abd1d251366f5c39269f851c",
+      "reserveA": "20000000000000000000",
+      "reserveB": "20000000000000000000",
+      "consumed": "2",
+      "vaultSent": "20000000000000000001",
+      "ownerClaimed": "20000000000000000001",
+      "ownerBalance": "75000000000000000000",
+      "vaultInputBalance": "20000000000000000000",
+      "vaultOutputBalance": "20000000000000000000",
+      "vaultLeafHash": "136aece1f3768a0158672e2c27a8ded44db16b89099db024c4fd4119be45dbcc",
+      "ownerLeafHash": "2d81215e4e12826a4274118b906ea3ed2d99adea9559afed15adc4eb8a087944",
+      "vaultNonce": "6",
+      "ownerNonce": "12"
+    },
+    "afterSettle": {
+      "checkpoint": 284719,
+      "commonCheckpointRoot": "ffe5a86934fb1759ad0e79813a6ec4943dc34cfe245c93e10c4badaa53a6bb70",
+      "reserveA": "21000000000000000000",
+      "reserveB": "19050340524836881460",
+      "consumed": "3",
+      "vaultSent": "20949659475163118541",
+      "ownerClaimed": "20000000000000000001",
+      "ownerBalance": "75000000000000000000",
+      "vaultInputBalance": "21000000000000000000",
+      "vaultOutputBalance": "19050340524836881460",
+      "vaultLeafHash": "5da1440cf3960e6a549f6b8c5a9abfd922f32e8437abf82632f8e03647f17931",
+      "ownerLeafHash": "2d81215e4e12826a4274118b906ea3ed2d99adea9559afed15adc4eb8a087944",
+      "vaultNonce": "7",
+      "ownerNonce": "12"
+    },
+    "beforeClaim": {
+      "checkpoint": 284742,
+      "commonCheckpointRoot": "036dfc61384e8b9c4453a9b5a680357050b7b0677bbce878752cf6fd4429511b",
+      "reserveA": "21000000000000000000",
+      "reserveB": "19050340524836881460",
+      "consumed": "3",
+      "vaultSent": "20949659475163118541",
+      "ownerClaimed": "20000000000000000001",
+      "ownerBalance": "75000000000000000000",
+      "vaultInputBalance": "21000000000000000000",
+      "vaultOutputBalance": "19050340524836881460",
+      "vaultLeafHash": "5da1440cf3960e6a549f6b8c5a9abfd922f32e8437abf82632f8e03647f17931",
+      "ownerLeafHash": "2d81215e4e12826a4274118b906ea3ed2d99adea9559afed15adc4eb8a087944",
+      "vaultNonce": "7",
+      "ownerNonce": "12"
+    },
+    "afterClaim": {
+      "checkpoint": 284743,
+      "commonCheckpointRoot": "d1ea95d15214bed53a58aab6645363a92720bcfb26924ec81475bb15c5f840e3",
+      "reserveA": "21000000000000000000",
+      "reserveB": "19050340524836881460",
+      "consumed": "3",
+      "vaultSent": "20949659475163118541",
+      "ownerClaimed": "20949659475163118541",
+      "ownerBalance": "75949659475163118540",
+      "vaultInputBalance": "21000000000000000000",
+      "vaultOutputBalance": "19050340524836881460",
+      "vaultLeafHash": "5da1440cf3960e6a549f6b8c5a9abfd922f32e8437abf82632f8e03647f17931",
+      "ownerLeafHash": "8b203522bdfe4b0f30691f96a33b29d9aa45ca428d767b770f343a585d699368",
+      "vaultNonce": "7",
+      "ownerNonce": "13"
+    }
+  },
+  "settlementSubmission": "{\"contract_calls\":[{\"contract_id\":58,\"method_name\":\"begin_batch\",\"inputs\":[3,16132762248813523496,18039591211483166230,5648593697768330820,16358361256925459315]},{\"contract_id\":58,\"method_name\":\"swap_0\",\"inputs\":[1136000,1000000000000000000,0,949659475163118540,0,3]},{\"contract_id\":0,\"method_name\":\"claim\",\"inputs\":[1136000]},{\"contract_id\":56,\"method_name\":\"claim\",\"inputs\":[1136000]},{\"contract_id\":57,\"method_name\":\"transfer\",\"inputs\":[1136000,949659475163118540,0]},{\"contract_id\":58,\"method_name\":\"finish_batch\",\"inputs\":[3]}],\"software_defined_call\":{\"inputs\":[2,3,0,0,0,0,0,0,0,0,0,0,0,16132762248813523496,18039591211483166230,5648593697768330820,16358361256925459315,0,0,0,0,1,1136000,0,1000000000000000000,0,949659475163118540,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}}"
+}

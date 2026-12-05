@@ -157,7 +157,7 @@ export function LiveAccess({
           setState(result.snapshot);
           setObservedNow(Date.now());
           setStatus(
-            "Unsigned action plan checked; submission remains unavailable",
+            "Unsigned action plan ready. Check the connected wallet to continue.",
           );
         };
       }
@@ -194,7 +194,7 @@ export function LiveAccess({
         setPlan(result);
         setState(result.snapshot);
         setObservedNow(Date.now());
-        setStatus("Unsigned RPC-based plan checked; trading unavailable");
+        setStatus("Unsigned plan ready. Check the connected wallet to continue.");
       };
     });
   const check = () =>
@@ -357,8 +357,9 @@ export function LiveAccess({
           {receipt && <p role="status">{receipt}</p>}
         </details>
         <p className="small-note">
-          Financial submission is unavailable. No direct signing fallback. The
-          Executor service has not been attached to this UI.
+          The gateway reads state and builds unsigned plans. The connected
+          wallet handles verification, approval and submission. Executor status
+          is available separately.
         </p>
         {error && !modalOpen && (
           <p className="form-error" role="alert">

@@ -12,13 +12,15 @@ function fixture(kind = "swap") {
       plan: { kind, marketId: 1000, network: { chainRootAt1: "3".repeat(64) } },
     },
     entry = {
+      schema: 1,
       recordId: record.recordId,
       intentId: "4".repeat(64),
       preparedHash: "5".repeat(64),
       phase: "prepared",
     };
   let drop = false,
-    usable = true;
+    usable = true,
+    history = [entry];
   const provider = {
     async request(q) {
       calls.push(q);
@@ -32,7 +34,7 @@ function fixture(kind = "swap") {
           chainRootAt1: record.plan.network.chainRootAt1,
           nftWrite: false,
         };
-      if (q.method === "psy_listMarketPreparations") return [entry];
+      if (q.method === "psy_listMarketPreparations") return structuredClone(history);
       if (q.method === "psy_broadcastMarketPreparation") {
         if (drop) throw Error("Lost response");
         return { ...entry, phase: "unresolved" };
@@ -51,6 +53,7 @@ function fixture(kind = "swap") {
     setUsable: (v) => {
       usable = v;
     },
+    setHistory: (rows) => { history = rows; },
   };
 }
 test("only an exact verified identity is sent, once; unknown response creates no replacement", async () => {
@@ -83,4 +86,37 @@ test("missing resources and NFT postcondition do not advertise usable execution"
   assert.equal((await f.client.capabilities()).usable, false);
   const nft = fixture("nft-buy");
   assert.equal((await nft.client.capabilities()).usable, false);
+});
+
+test("another plan reserving this account after review prevents starting a new proof", async () => {
+  const f = fixture();
+  f.setHistory([]);
+  assert.deepEqual(await f.client.list(), []);
+  const previous = { ...f.entry, recordId: "8".repeat(64) };
+  for (const phase of ["preparing", "unverified", "prepared", "preparation-failed", "broadcast-intent", "unresolved"]) {
+    f.setHistory([{ ...previous, phase }]);
+    await assert.rejects(f.client.prepare(), /Open Transactions & recovery for original intent/);
+  }
+  assert.ok(f.calls.every(c => c.method === "psy_listMarketPreparations"));
+  for (const phase of ["cancelled", "included"]) {
+    f.setHistory([{ ...previous, phase }]);
+    assert.deepEqual(await f.client.list(), []);
+    await f.client.prepare();
+    assert.equal(f.calls.at(-1).method, "psy_prepareMarketTransaction");
+  }
+});
+
+test("refresh reuses this plan's original intent and malformed history cannot start preparation", async () => {
+  const f = fixture();
+  for (const phase of ["unresolved", "prepared", "cancelled", "included"]) {
+    f.setHistory([{ ...f.entry, phase }]);
+    const original = await f.client.prepare();
+    assert.equal(original.intentId, f.entry.intentId);
+    assert.equal(original.phase, phase);
+  }
+  f.setHistory([{ ...f.entry, phase: "unrecognized" }]);
+  await assert.rejects(f.client.prepare(), /Invalid or duplicate/);
+  f.setHistory([f.entry, { ...f.entry, intentId: "6".repeat(64) }]);
+  await assert.rejects(f.client.prepare(), /Ambiguous/);
+  assert.ok(f.calls.every(c => c.method === "psy_listMarketPreparations"));
 });

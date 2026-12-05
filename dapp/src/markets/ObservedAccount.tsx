@@ -175,6 +175,7 @@ export function ObservedAccount({
         ).filter(([kind]) => {
           if (kind === "cancel") return view.order.canRequestCancellation;
           if (kind === "admit") return view.order.canRequestAdmission;
+          if (kind === "close") return view.order.canClose;
           return kind !== "release" || view.queue !== null;
         }).map(([kind, label]) => (
           <button

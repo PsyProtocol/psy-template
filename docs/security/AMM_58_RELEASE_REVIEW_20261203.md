@@ -52,3 +52,21 @@ The current acceptance scope is deterministic settlement of explicitly selected 
 At checkpoint 317895, wallet 1136000 held 74 QA A, 75.949659475163118540 QA B and 31.999413 test PSY. Order 3 was still present in the wallet, and vault 570752 had consumed nonce 3. All three claimable balances were zero. The eligible close plan contained one call to `58.close_swap_0`. The prior sponsor grant was fully consumed. Its recorded successor is conditional on a new order and a fresh check of both sponsorship cursors. [Staging balances, identities and budget](evidence/STAG_AMM_58_BROWSER_PREFLIGHT_20261205.json)
 
 The Executor used the sealed driver and original journal for a read-only scan. It found no work in batch 3. The reviewed UI served all eight expected files. At the start of this visit the site had no connected wallet account. The installed extension opened its site permission prompt. At handoff, the amendment was still staged on disk and the browser had submitted zero transactions. The historical SDK claim remains the last evidenced credit. [Browser and Executor observations](evidence/STAG_AMM_58_BROWSER_JOURNEY_START_20261205.json)
+
+## Order closure and original-request recovery, 5 December 2026
+
+At checkpoint 318120 the three staging readers agreed on the chain and the scoped gateway checked the registered dependencies. Wallet 1136000 still held order 3. The vault had consumed it, all deposits were accounted for and there were zero outstanding claims. The account view and planner now use the same closure conditions. A replay through the scoped React component offered closure on that observation and disabled it after the snapshot expired. The dated snapshot and rendered controls are reproducible release evidence. The new UI build is staged for browser acceptance. [Gateway observation](evidence/STAG_AMM_58_LOOPBACK_SNAPSHOT_CP318120_20261205.json) · [UI build, test commands and observed controls](evidence/STAG_AMM_58_CLOSURE_RELEASE_20261205.json)
+
+Before submitting a preparation to the extension, the client now rereads the account history visible to the site. It returns the exact existing preparation for the approved record and directs the user to recovery if a different record occupies the account. Ambiguous or malformed history stops preparation. The extension retains ownership of the account lock, verification, user approval and exact broadcast. The Executor now rejects duplicate keys in operator-selected or resumed task files before it loads the live execution configuration. These changes have local regression coverage. They still require real extension acceptance. [Wallet client](../../market-client/marketWallet.mjs) · [Executor intent reader](../../executor/taskIntent.mjs)
+
+## Reconciliation of the original single-order wallet credit
+
+The archived settlement at 284719 increased the recipient's QA-B Outbox by 949659475163118540 base units. The ordinary SDK claim at 284743 advanced the claim cursor over exactly that interval and raised wallet 1136000's balance from 75 to 75.949659475163118540 QA-B. The historical readback covers the checkpoint immediately before and after each operation. The verifier checks the AMM quote, reserve changes, vault balances, reviewed calls, receipt slot updates, account nonces and wallet balance. It reports the amounts attributable to earlier and later transfers separately when a token claim aggregates multiple transfers. Both were zero for order 3. The recorded chain observations and archived request pins can be checked offline with the command below. Merkle membership, proof verification and browser execution have separate evidence requirements. [Observed state and included receipts](evidence/STAG_AMM_58_SWAP_ACCOUNTING_20261205.json) · [Verifier](../../executor/acceptance/ammSwapAccounting.mjs)
+
+```sh
+node executor/acceptance/ammSwapAccounting.mjs \
+  docs/security/evidence/STAG_AMM_58_SWAP_ACCOUNTING_20261205.json \
+  docs/security/evidence/STAG_AMM_58_SETTLE_CLAIM_REPLAY_20261203.json
+```
+
+Release acceptance remains open for the dedicated browser wallet. The next operations are a fresh account history check after the site connection grant, confirmation of the installed release, closure of order 3, and one newly approved swap through settlement and wallet credit within the existing staging budget. This review added no signatures or broadcasts.

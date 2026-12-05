@@ -1,0 +1,54 @@
+{
+  "scope": "Isolated application release build, exact snapshot replay in the React account view, and offline integration tests. The current dedicated wallet session and served build were preserved during this check.",
+  "observedAt": "2026-12-05T10:06:13+00:00",
+  "marketId": 58,
+  "vaultId": 570752,
+  "registrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+  "sources": {
+    "dapp/src/markets/ObservedAccount.tsx": "e4652fc8ecff9a461c91984db2f1e38189ee337625d5a4125195047a76532a4e",
+    "dapp/src/markets/LiveAccess.tsx": "181b8fa69c4c92af390017f2ef2daa9380e8bb661b608462b2bae7ced6ccc094",
+    "market-client/accountProjection.mjs": "b1d678813935a860d7ac5b15cf5cf05213d023db8d3f032f44c82f81f14fc689",
+    "market-client/ammPlan.mjs": "567de06e9b664dbb3f7cfca8e89656d4657f701deb4809b6a6d9985bf6ff9c09",
+    "market-client/marketWallet.mjs": "6764f0683e8b4c016cfae059700538f8dc1340612a9247b9f431f6540d28190c"
+  },
+  "runtime": "Node 24.20.0",
+  "build": "tsc -b && vite build",
+  "outputs": {
+    "MarketActionPlan-Cg1Q9EYa.js": "b1846459356ee0b3f44d627e6165002b01c69f119d57eb65738c42a6fda0b49f",
+    "index-C9qG3xZt.css": "8f9d5ccde84145f92de6cafa0bf8bf8fe7080b14fa49f81823820113316cf0e3",
+    "index-DOLvQ27n.js": "1b350f8709de88864cd67cc9bc5ab4958b47e6884cab7f2558c43ab102496964",
+    "PsyIconSq.svg": "8a828676a21b07962f59a67a80758d0260f8bdfdafb04889b0926d050b6a5b0c",
+    "PsyLogo.svg": "a3a2d1018b464201301911e0297116db62efc5475d2ad1873b8a1b388fc2a2d8",
+    "Geist-Bold.ttf": "0212c10d3134d9f55ad136b88830f193fd54073caacb3d57e6dcd60f37872159",
+    "Geist-Regular.ttf": "5443f0c7e853354f2c8ce3a7a33678fb8b35958695267b930af961380240db9e",
+    "index.html": "7016f6bd5bdaf7e750bcc6658d31eb81622a621e2f2d17fc762ff9222a9db8b1"
+  },
+  "render": {
+    "method": "Server-rendered scoped account component using saved RPC snapshot and its original observation time. No extension connection or financial request.",
+    "checkpoint": 318120,
+    "snapshotSha256": "79a8a7cb5a233eaca4d6ffc23a54574ef96e5b84967a156d917e73f19fcda449",
+    "freshControls": {
+      "Prepare order closure": "enabled",
+      "Prepare cancellation request": "absent",
+      "Prepare admission consent": "absent",
+      "Prepare QA-A claim": "disabled",
+      "Prepare QA-B claim": "disabled",
+      "Prepare test PSY claim": "disabled"
+    },
+    "closureAfter30001ms": "disabled"
+  },
+  "tests": [
+    {
+      "command": "node --test dapp/tests/*.test.mjs market-client/*.test.mjs",
+      "passed": 121,
+      "failed": 0
+    },
+    {
+      "command": "node --test market-client/marketWallet.test.mjs market-client/walletHistory.test.mjs dapp/tests/wallet-history-review.test.mjs executor/cliExecution.test.mjs executor/taskIntent.test.mjs executor/resume.test.mjs market-client/ammPlan.test.mjs market-client/accountProjection.test.mjs",
+      "passed": 48,
+      "failed": 0
+    }
+  ],
+  "newFinancialBroadcasts": 0,
+  "ordinaryBrowserTradeVerified": false
+}

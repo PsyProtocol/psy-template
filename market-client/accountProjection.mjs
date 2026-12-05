@@ -60,6 +60,7 @@ export function projectAmmAccount(
         pool: order.pool,
         canRequestCancellation: ammOrderRequestBlocker(snapshot, m.vaultId, "cancel") === null,
         canRequestAdmission: ammOrderRequestBlocker(snapshot, m.vaultId, "admit") === null,
+        canClose: ammOrderRequestBlocker(snapshot, m.vaultId, "close") === null,
         consentEpoch: selected ? null : order.admission_epoch,
       },
       ...(selected ? { assetAdministrationReady: snapshot.assets.every(asset => asset.administrationRenounced === true) } : {}),

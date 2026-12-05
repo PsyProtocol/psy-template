@@ -178,12 +178,26 @@ export function validateSnapshot(
   }
   return m;
 }
+function admissionUnlocked({ order, queue }) {
+  return queue === null || order.admission_nonce !== order.nonce ||
+    order.admission_epoch === "0" || BigInt(queue.epoch) > BigInt(order.admission_epoch) ||
+    (queue.epoch === order.admission_epoch && queue.phase === "3");
+}
+
 // Settlement advances the vault's consumed nonce. The owner's slot remains
 // populated until closure, and pending outputs can still be claimed.
 export function ammOrderRequestBlocker(snapshot, vaultId, kind) {
   const { order, lifecycle, queue } = snapshot;
   if (order.kind === "0" || order.pool !== String(vaultId))
     return "No matching active swap/add/remove order";
+  if (kind === "close") {
+    if (snapshot.assets.some(asset => asset.sentToVault !== asset.vaultSettled) ||
+        snapshot.funding.feeSent !== snapshot.funding.feeSettled)
+      return "Outstanding deposits prevent closure";
+    if (queue === null && BigInt(lifecycle.consumed) < BigInt(order.nonce))
+      return "Selected order has not been consumed";
+    return admissionUnlocked(snapshot) ? null : "Accepted epoch still locks closure";
+  }
   if (BigInt(lifecycle.consumed) >= BigInt(order.nonce))
     return "This vault has already processed the order";
   if (order.cancelled === "1")
@@ -303,17 +317,7 @@ export function buildAmmPlan(
       order.pool === "0" || order.pool === String(m.vaultId),
       "Previous pool consent requires its own authenticated closure snapshot",
     );
-    if (!selected) {
-      const consent = BigInt(order.admission_epoch);
-      ok(
-        order.admission_nonce !== order.nonce ||
-          consent === 0n ||
-          BigInt(snapshot.queue.epoch) > consent ||
-          (BigInt(snapshot.queue.epoch) === consent &&
-            snapshot.queue.phase === "3"),
-        "Previous admission consent still locks terms",
-      );
-    }
+    ok(admissionUnlocked(snapshot), "Previous admission consent still locks terms");
     ok(
       outstanding(a) === 0n &&
         outstanding(b) === 0n &&
@@ -462,12 +466,6 @@ export function buildAmmPlan(
       "Amounts are not accepted for this action",
     );
 
-    const consentUnlocked = () =>
-      selected || order.admission_nonce !== order.nonce ||
-      order.admission_epoch === "0" ||
-      BigInt(snapshot.queue.epoch) > BigInt(order.admission_epoch) ||
-      (snapshot.queue.epoch === order.admission_epoch &&
-        snapshot.queue.phase === "3");
     if (kind === "claim-native") {
       ok(
         BigInt(snapshot.funding.nativeClaimable) > 0n,
@@ -514,7 +512,7 @@ export function buildAmmPlan(
         "Cancel the selected order before releasing it",
       );
       ok(
-        consentUnlocked(),
+        admissionUnlocked(snapshot),
         "Original admission consent locks release until epoch closure",
       );
       calls.push(market("release_unaccepted"));
@@ -530,10 +528,8 @@ export function buildAmmPlan(
       next =
         "Verify the exact receipt and fresh token balance. An Outbox delta is not spendable until claimed.";
     } else {
-      if (kind === "admit" || kind === "cancel") {
-        const blocker = ammOrderRequestBlocker(snapshot, m.vaultId, kind);
-        ok(blocker === null, blocker);
-      }
+      const blocker = ammOrderRequestBlocker(snapshot, m.vaultId, kind);
+      ok(blocker === null, blocker);
       if (kind === "admit") {
         calls.push(
           market("request_admission", [
@@ -548,29 +544,6 @@ export function buildAmmPlan(
         next =
           "Cancellation is a request, not immediate withdrawal. Await original batch outcome or lawful epoch closure; claim actual remaining assets.";
       } else {
-        ok(
-          order.kind !== "0" && order.pool === String(m.vaultId),
-          "No matching active swap/add/remove order",
-        );
-        ok(
-          outstanding(a) === 0n &&
-            outstanding(b) === 0n &&
-            snapshot.funding.feeSent === snapshot.funding.feeSettled,
-          "Outstanding deposits prevent closure",
-        );
-        if (selected) {
-          ok(BigInt(snapshot.lifecycle.consumed) >= BigInt(order.nonce), "Selected order has not been consumed");
-        } else {
-          const epoch = BigInt(order.admission_epoch);
-          ok(
-            order.admission_nonce !== order.nonce ||
-              epoch === 0n ||
-              BigInt(snapshot.queue.epoch) > epoch ||
-              (BigInt(snapshot.queue.epoch) === epoch &&
-                snapshot.queue.phase === "3"),
-            "Accepted epoch still locks closure",
-          );
-        }
         calls.push(
           market(
             order.kind === "3"
