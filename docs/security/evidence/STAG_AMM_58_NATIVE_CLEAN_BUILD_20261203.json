@@ -1,0 +1,128 @@
+{
+  "scope": "Offline staging Executor build, native regressions and historical key identity. No live RPC or financial dispatch.",
+  "completedAtUtc": "2026-12-02T17:31:58+00:00",
+  "applicationCommit": "c5b5c4088552121ec7552f0fe48a7e1532d8b8a9",
+  "marketId": 58,
+  "vaultId": 570752,
+  "assets": [
+    56,
+    57
+  ],
+  "dependencies": {
+    "sdkBranch": "mainnet-beta",
+    "sdkCommit": "01b8f2b0a077367a7b9879baba1a72aea8ab5510",
+    "clientCommit": "7058070057c3242b5d8b29e1a31d498aaa4202c0",
+    "backendCommit": "736572e9dd3ca93566471cf5a2a1cb67a13fe01d",
+    "sdkProfile": "sdk-audit-20261102-v1",
+    "cargoFeatures": [
+      "sdk-audit-v1"
+    ],
+    "sourceManifestSha256": "246cfcb12788fe0d0eb79594556acdfcc7781d01641890e47836db1fbc93c467",
+    "frozenFilesChecked": 2759,
+    "missingOrExtraFiles": 0,
+    "applicationFilesChecked": 187,
+    "applicationSourceInventorySha256": "9739ba462a68acecc8c9bca6c78b226644eb27a955b92c7bc32b331bb63b9b33",
+    "applicationCargoLockSha256": "d12d86f486408d3b88f496dde27e6494839511489a1202e778f09f0eca3c1183",
+    "rpcConfigSha256": "9145d2ab20c113cb1d40920eb3334413c51cd451823e0f5766ff214aa0775b43"
+  },
+  "initialColdBuild": {
+    "exitCode": 101,
+    "seconds": 894.136,
+    "failure": "Missing Go source module with GOPROXY=off; default Go build cache was not writable. Retained the failed run and started with new private caches and an empty target."
+  },
+  "goCacheHydration": {
+    "module": "github.com/GopherJ/gnark-ignition-verifier",
+    "version": "v0.0.0-20240415111943-ecb54c32e4bb",
+    "origin": "ecb54c32e4bb8a69d2fb1eab7086dba912f8f6a0",
+    "sum": "h1:stZGm4c/Pn9yda+rhWKQl81EGgrIUuKf72to476JqFc=",
+    "goModSum": "h1:5OGlD6B9ePz0Vf3JHK0/f9SYTmvumOSEQh16KgYa+KE=",
+    "goSumSha256": "16b4ce81f9598b47e6f0f3bb8ca75fe97280fdc24551f4bad2d562b28b4fab46",
+    "goModSha256": "a2c1fa8f4ba9d954a20830bf4420bc4208ca533f570db8fd9db022d91012a720",
+    "pinnedFfiSha": "7831c5216f7bc94619af7ee56b22243c08696976",
+    "packageListOfflineExitCode": 0,
+    "offlineGoModVerifyExitCode": 0,
+    "preHydrationGraphVerificationExitCode": 1,
+    "offlineGoModVerifyOutput": "all modules verified",
+    "pinnedManifestChanged": false,
+    "cacheHydrationBeforeOfflineBuild": true,
+    "goVersion": "go version go1.26.0 darwin/arm64",
+    "regeneratedPrivateFfiArchiveSha256": "ada6a1b80d439b820be1f46250dec2cc79cbc0b4d829713ab7b3c7777bf9b967",
+    "regeneratedPrivateFfiHeaderSha256": "8b44ad590ae3dcf9d05d8bb74b46125cc4cc6ea7f6619c3b451fef131a935d46"
+  },
+  "build": {
+    "toolchain": "nightly-2025-09-20",
+    "target": "aarch64-apple-darwin",
+    "rustcCommit": "0be8e16088894483a7012c5026c3247c14a0c3c2",
+    "cargoVersion": "cargo 1.92.0-nightly (966f94733 2025-09-16)",
+    "command": [
+      "cargo",
+      "+nightly-2025-09-20",
+      "build",
+      "--offline",
+      "--locked",
+      "--release",
+      "--features",
+      "sdk-audit-v1",
+      "--bin",
+      "compact_market_wallet"
+    ],
+    "jobs": 2,
+    "emptyTargetAtStart": true,
+    "rustflags": [],
+    "exitCode": 0,
+    "seconds": 925.899,
+    "minimumSampledFreeDiskBytes": 21930151936,
+    "driverBytes": 65425968,
+    "driverSha256": "0c6c025b1c91dd08d46d64d8873298bcad293fc9607c99a5c9723b111d223f7e",
+    "machOSignatureIntegrity": "codesign --verify --strict passed"
+  },
+  "rebuild": {
+    "scope": "Application binary recompiled and linked at the same paths using dependencies from the clean build. Source bytes and flags are identical.",
+    "cleanBuildSha256": "0c6c025b1c91dd08d46d64d8873298bcad293fc9607c99a5c9723b111d223f7e",
+    "repeatBuildSha256": "0c6c025b1c91dd08d46d64d8873298bcad293fc9607c99a5c9723b111d223f7e",
+    "byteIdentical": true,
+    "compilationConfirmedInCargoOutput": true
+  },
+  "identity": {
+    "priorCandidateDriverSha256": "4bdfe91e8e536e550660e2df89f2c0696c8182a1559aba2b14a4030ae9ba60a0",
+    "reviewedPolicySha256": "8bfffcac560e73dbdf5b90a90c21ac866b14fa8b0599827d48960cac09539e09",
+    "canonicalRegistrySha256": "186cc138583c2f8949c879e5d0235b51c65b4fe75f07f80a48b1571f3e36f547",
+    "allPriorIdentityFieldsMatched": true,
+    "fingerprint": "44b19042b8640b5b0e97c59b7da49e0de155e79c06181a55a1b32ec64fdf7e4b",
+    "publicKeyHash": "be05afbe0bf56933c16cb275d26f1ed27e36f48770c1f1b9b70a2a12dff1c14c",
+    "keyProfile": "selected-dependency-bound-v1"
+  },
+  "nativeTests": {
+    "command": [
+      "cargo",
+      "+nightly-2025-09-20",
+      "test",
+      "--offline",
+      "--locked",
+      "--release",
+      "--features",
+      "sdk-audit-v1",
+      "--bin",
+      "compact_market_wallet"
+    ],
+    "passed": 12,
+    "failed": 0,
+    "ignored": 2,
+    "ignoredTests": [
+      "stream_runtime::exit_saved_tests::native_saved_active_exit_binds_the_original_source_and_owner_permit",
+      "stream_runtime::exit_saved_tests::native_saved_exit_request_verifies_real_key_and_exact_context"
+    ],
+    "secondsIncludingTestBuild": 26.188
+  },
+  "isolatedSeal": {
+    "implementation": "executor/sealedDriver.mjs",
+    "relativeToEvidenceWorkspace": "amm58-offline-native-20261203-0c6c025b1c91dd08/drivers/0c6c025b1c91dd08d46d64d8873298bcad293fc9607c99a5c9723b111d223f7e/market-wallet",
+    "sha256": "0c6c025b1c91dd08d46d64d8873298bcad293fc9607c99a5c9723b111d223f7e",
+    "mode": "0500",
+    "postSealCheck": "passed",
+    "identityCommandOnSealedDriver": true,
+    "liveConfigurationWritten": false
+  },
+  "financialOperations": 0,
+  "activated": false
+}
