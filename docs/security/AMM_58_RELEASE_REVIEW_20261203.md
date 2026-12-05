@@ -14,6 +14,10 @@ A loopback instance of the updated public gateway produced an unsigned plan for 
 
 The manifest-pinned native verifier also reverified the two original full Endcap proofs offline. Recomputing the content hashes from the archived wire requests matched the included receipts. The original settlement manifest bound six calls plus the signature step to the SD-key and session. The claim archive includes the approved FT 57 claim, actor/session membership and credit. This replay did not independently reproduce the ordinary claim's full call-stack transcript. [Exact UPS replay and call evidence](evidence/STAG_AMM_58_SETTLE_CLAIM_REPLAY_20261203.json)
 
+## Native Executor candidate
+
+The locked offline release build completed in 925.899 seconds after the Go module cache was populated with its pinned and checksummed dependency. A second application compilation at the same path produced identical executable bytes. The sealed executable reproduced the reviewed vault key identity. Twelve native tests passed and two optional fixture tests were skipped. The recorded duration measures compilation. This candidate still requires a live browser-driven staging run and recovery acceptance. [Build instructions](AMM_58_NATIVE_BUILD_20261203.md) · [Build, digest and identity evidence](evidence/STAG_AMM_58_NATIVE_CLEAN_BUILD_20261203.json)
+
 ## Ordinary browser wallet
 
 The dedicated profile loaded the reviewed candidate under its existing extension ID. Its transport digest and scoped registry matched the release. Account 1136000 remained available. The dapp issued one site connection request and the extension opened its approval window. At the recorded observation the request had produced zero signatures and broadcasts. After the origin grant the wallet must read the original account history before showing execution controls. [Running extension record](evidence/STAG_AMM_58_BROWSER_EXTENSION_20261203.json)
